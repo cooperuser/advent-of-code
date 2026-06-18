@@ -74,7 +74,7 @@ impl Solution<i64, i64> for Day {
     fn part_a(&self) -> Option<i64> {
         let mut sum = 0;
 
-        for (_, numbers) in self.parts.iter() {
+        for (_, numbers) in self.parts.into_iter() {
             sum += numbers.iter().sum::<i64>();
         }
 
@@ -84,7 +84,7 @@ impl Solution<i64, i64> for Day {
     fn part_b(&self) -> Option<i64> {
         let mut sum = 0;
 
-        for (_, numbers) in self.parts.iter() {
+        for (_, numbers) in self.parts.into_iter() {
             if numbers.len() == 2 {
                 sum += numbers[0] * numbers[1];
             }

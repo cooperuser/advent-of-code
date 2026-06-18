@@ -8,4 +8,3 @@ pub mod ranges;
 pub mod solution;
 pub mod vector;
 pub mod vector3;
-pub mod vector_new;

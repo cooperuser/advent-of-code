@@ -207,19 +207,35 @@ impl Shape {
     fn new(set: &VectorSet, size: Vector) -> Self {
         let o = size - Vector::new(1, 1);
         let mut orientations = BTreeSet::new();
-        orientations.insert(set.iter().collect());
-        orientations.insert(set.iter().map(|p| Vector::new(p.y, p.x)).collect());
-        orientations.insert(set.iter().map(|p| Vector::new(o.x - p.x, p.y)).collect());
-        orientations.insert(set.iter().map(|p| Vector::new(p.x, o.y - p.y)).collect());
-        orientations.insert(set.iter().map(|p| Vector::new(o.x - p.y, p.x)).collect());
-        orientations.insert(set.iter().map(|p| Vector::new(p.y, o.y - p.x)).collect());
+        orientations.insert(set.into_iter().collect());
+        orientations.insert(set.into_iter().map(|p| Vector::new(p.y, p.x)).collect());
         orientations.insert(
-            set.iter()
+            set.into_iter()
+                .map(|p| Vector::new(o.x - p.x, p.y))
+                .collect(),
+        );
+        orientations.insert(
+            set.into_iter()
+                .map(|p| Vector::new(p.x, o.y - p.y))
+                .collect(),
+        );
+        orientations.insert(
+            set.into_iter()
+                .map(|p| Vector::new(o.x - p.y, p.x))
+                .collect(),
+        );
+        orientations.insert(
+            set.into_iter()
+                .map(|p| Vector::new(p.y, o.y - p.x))
+                .collect(),
+        );
+        orientations.insert(
+            set.into_iter()
                 .map(|p| Vector::new(o.x - p.x, o.y - p.y))
                 .collect(),
         );
         orientations.insert(
-            set.iter()
+            set.into_iter()
                 .map(|p| Vector::new(o.x - p.y, o.y - p.x))
                 .collect(),
         );

@@ -73,7 +73,7 @@ impl Solution<i64, i64> for Day {
             if !set.insert(pos).unwrap() {
                 continue;
             }
-            if let Some(last) = seen.get(pos)
+            if let Some(&last) = seen.get(pos)
                 && last > distance
             {
                 continue;
@@ -99,7 +99,7 @@ impl Solution<i64, i64> for Day {
                     }
                 }
                 Some(Tile::Slope(slope)) => {
-                    next.push(slope);
+                    next.push(*slope);
                 }
                 _ => {}
             }
@@ -194,7 +194,7 @@ impl Solution<i64, i64> for Day {
             }
 
             let mut next: Vec<(i64, Vector)> = Vec::new();
-            for node in graph.get(pos).unwrap() {
+            for &node in graph.get(pos).unwrap() {
                 if !set.contains(node.1) {
                     next.push(node);
                 }

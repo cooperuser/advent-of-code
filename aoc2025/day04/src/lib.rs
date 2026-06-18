@@ -30,7 +30,7 @@ impl Solution<usize, usize> for Day {
     fn part_a(&self) -> Option<usize> {
         Some(
             self.paper
-                .iter()
+                .into_iter()
                 .map(|pos| {
                     KINGS
                         .iter()

@@ -65,18 +65,18 @@ impl Solution<usize, usize> for Day {
 
         for y in 0..self.size.y {
             for x in 0..self.size.x {
-                let Some(c) = beams.get(Vector::new(x, y)) else {
+                let Some(c) = beams.get(Vector::new(x, y)).cloned() else {
                     continue;
                 };
 
                 if self.map.contains(Vector::new(x, y)) {
                     let pos = Vector::new(x - 1, y + 1);
-                    beams.insert(pos, beams.get(pos).unwrap_or_default() + c);
+                    beams.insert(pos, beams.get(pos).cloned().unwrap_or_default() + c);
                     let pos = Vector::new(x + 1, y + 1);
-                    beams.insert(pos, beams.get(pos).unwrap_or_default() + c);
+                    beams.insert(pos, beams.get(pos).cloned().unwrap_or_default() + c);
                 } else {
                     let pos = Vector::new(x, y + 1);
-                    beams.insert(pos, beams.get(pos).unwrap_or_default() + c);
+                    beams.insert(pos, beams.get(pos).cloned().unwrap_or_default() + c);
                 }
             }
         }
@@ -86,6 +86,7 @@ impl Solution<usize, usize> for Day {
                 .map(|x| {
                     beams
                         .get(Vector::new(x, self.size.y - 1))
+                        .cloned()
                         .unwrap_or_default()
                 })
                 .sum(),
