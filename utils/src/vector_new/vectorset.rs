@@ -25,6 +25,23 @@ impl VectorSet {
         }
     }
 
+    /// Quickly create a new `VectorSet` using a character `ch`.
+    #[allow(dead_code)]
+    pub fn from_grid(grid: &[std::rc::Rc<str>], ch: char) -> VectorSet {
+        let size = Vector::new_usize(grid[0].len(), grid.len());
+        let mut set = VectorSet::new(size);
+
+        for (y, line) in grid.iter().enumerate() {
+            for (x, c) in line.chars().enumerate() {
+                if c == ch {
+                    set.insert(Vector::new_usize(x, y));
+                }
+            }
+        }
+
+        set
+    }
+
     /// Insert a single position into the `VectorSet`.
     #[allow(dead_code)]
     pub fn insert(&mut self, pos: Vector) -> Option<bool> {
