@@ -61,6 +61,22 @@ impl<T> VectorMap<T> {
         Some(empty)
     }
 
+    /// Remove a single key-value pair from the `VectorMap`.
+    /// If out of bounds or the key is not present, it returns `None`.
+    /// Otherwise, it returns `Some` of the value before it was removed.
+    #[allow(dead_code)]
+    pub fn remove(&mut self, pos: Vector) -> Option<T> {
+        if !pos.contained_in(Vector::zero(), self.size) {
+            return None;
+        }
+
+        let value = self.grid[pos.y as usize][pos.x as usize].take();
+        if value.is_some() {
+            self.count -= 1;
+        }
+        value
+    }
+
     /// Get the value at a given position in the `VectorMap`.
     #[allow(dead_code)]
     pub fn get(&self, pos: Vector) -> Option<&T> {
@@ -134,23 +150,6 @@ where
             size,
             count: size.x as usize * size.y as usize,
         }
-    }
-
-    /// Remove a single key-value pair from the `VectorMap`.
-    /// If out of bounds or the key is not present, it returns `None`.
-    /// Otherwise, it returns `Some` of the value before it was removed.
-    #[allow(dead_code)]
-    pub fn remove(&mut self, pos: Vector) -> Option<T> {
-        if !pos.contained_in(Vector::zero(), self.size) {
-            return None;
-        }
-
-        let value = self.grid[pos.y as usize][pos.x as usize].clone();
-        if value.is_some() {
-            self.count -= 1;
-        }
-        self.grid[pos.y as usize][pos.x as usize] = None;
-        value
     }
 }
 

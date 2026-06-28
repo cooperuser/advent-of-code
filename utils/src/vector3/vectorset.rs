@@ -1,140 +1,103 @@
-use super::Vector3;
+use super::{Vector3, Vector3Map, vectormap::Vector3MapIterator};
 
-#[derive(Debug, Clone)]
+/// A `Set` that uses a 3d-array to track whether a `Vector3` is contained.
+/// It is technically a wrapper around a `Vector3Map<()>` with some utilities.
+#[derive(Clone)]
 pub struct Vector3Set {
-    grid: Vec<Vec<Vec<bool>>>,
-    size: Vector3,
-    count: usize,
+    map: Vector3Map<()>,
 }
 
 impl Vector3Set {
+    /// Initialize a new empty `Vector3Set` with a given `size`.
     #[allow(dead_code)]
     pub fn new(size: Vector3) -> Self {
         Self {
-            grid: vec![vec![vec![false; size.x as usize]; size.y as usize]; size.z as usize],
-            size,
-            count: 0,
+            map: Vector3Map::new(size),
         }
     }
 
+    /// Initialize a new full `Vector3Set` with a given `size`.
+    #[allow(dead_code)]
+    pub fn filled(size: Vector3) -> Self {
+        Self {
+            map: Vector3Map::filled_with_value(size, ()),
+        }
+    }
+
+    /// Insert a single position into the `Vector3Set`.
     #[allow(dead_code)]
     pub fn insert(&mut self, pos: Vector3) -> Option<bool> {
-        if !pos.contained_in(Vector3::zero(), self.size) {
-            return None;
-        }
-
-        let old = self.grid[pos.z as usize][pos.y as usize][pos.x as usize];
-        self.grid[pos.z as usize][pos.y as usize][pos.x as usize] = true;
-        if !old {
-            self.count += 1;
-        }
-        Some(!old)
+        self.map.insert(pos, ())
     }
 
+    /// Remove a single position from the `Vector3Set`.
+    /// If the position is out of bounds, it returns `None`.
+    /// Otherwise, it returns `Some` of whether the position was present.
     #[allow(dead_code)]
     pub fn remove(&mut self, pos: Vector3) -> Option<bool> {
-        if !pos.contained_in(Vector3::zero(), self.size) {
+        if !pos.contained_in(Vector3::zero(), self.map.size()) {
             return None;
         }
-
-        let old = self.grid[pos.z as usize][pos.y as usize][pos.x as usize];
-        self.grid[pos.z as usize][pos.y as usize][pos.x as usize] = false;
-        if old {
-            self.count -= 1;
-        }
-        Some(old)
+        Some(self.map.remove(pos).is_some())
     }
 
+    /// Test whether a position is present in the `Vector3Set`.
     #[allow(dead_code)]
     pub fn contains(&self, pos: Vector3) -> bool {
-        if !pos.contained_in(Vector3::zero(), self.size) {
-            return false;
+        self.map.get(pos).is_some()
+    }
+
+    /// Get the dimensions of the `Vector3Set`.
+    pub const fn size(&self) -> Vector3 {
+        self.map.size()
+    }
+
+    /// Get the number of positions in the `Vector3Set`.
+    #[allow(dead_code)]
+    pub const fn len(&self) -> usize {
+        self.map.len()
+    }
+
+    /// Test whether there are no positions in the `Vector3Set`.
+    #[allow(dead_code)]
+    pub const fn is_empty(&self) -> bool {
+        self.map.is_empty()
+    }
+
+    /// Test whether there are no vacancies in the `Vector3Set`.
+    #[allow(dead_code)]
+    pub const fn is_full(&self) -> bool {
+        self.map.is_full()
+    }
+
+    /// Add all positions from a second `Vector3Set` to this one.
+    #[allow(dead_code)]
+    pub fn extend(&mut self, other: &Vector3Set) {
+        for v in other {
+            self.insert(v);
         }
-
-        self.grid[pos.z as usize][pos.y as usize][pos.x as usize]
-    }
-
-    #[allow(dead_code)]
-    pub fn iter(&self) -> Vector3SetIterator<'_> {
-        Vector3SetIterator {
-            set: self,
-            index: 0,
-        }
-    }
-
-    #[allow(dead_code)]
-    pub fn len(&self) -> usize {
-        self.iter().count()
-    }
-
-    #[allow(dead_code)]
-    pub fn is_empty(&self) -> bool {
-        self.count == 0
     }
 }
 
 pub struct Vector3SetIterator<'a> {
-    set: &'a Vector3Set,
-    index: i64,
+    iter: Vector3MapIterator<'a, ()>,
 }
 
 impl<'a> Iterator for Vector3SetIterator<'a> {
     type Item = Vector3;
 
     fn next(&mut self) -> Option<Self::Item> {
-        loop {
-            if self.index > self.set.size.volume() {
-                return None;
-            }
-            let index = self.index % (self.set.size.x * self.set.size.y);
-            let pos = Vector3::new(
-                index % self.set.size.x,
-                index / self.set.size.x,
-                self.index / (self.set.size.x * self.set.size.y),
-            );
-            self.index += 1;
-            if self.set.contains(pos) {
-                return Some(pos);
-            }
-        }
+        Some(self.iter.next()?.0)
     }
 }
 
-pub struct Vector3SetIntoIterator {
-    set: Vector3Set,
-    index: i64,
-}
-
-impl Iterator for Vector3SetIntoIterator {
+impl<'a> IntoIterator for &'a Vector3Set {
     type Item = Vector3;
-
-    fn next(&mut self) -> Option<Self::Item> {
-        loop {
-            if self.index > self.set.size.volume() {
-                return None;
-            }
-            let index = self.index % (self.set.size.x * self.set.size.y);
-            let pos = Vector3::new(
-                index % self.set.size.x,
-                index / self.set.size.x,
-                self.index / (self.set.size.x * self.set.size.y),
-            );
-            self.index += 1;
-            if self.set.contains(pos) {
-                return Some(pos);
-            }
-        }
-    }
-}
-
-impl IntoIterator for Vector3Set {
-    type Item = Vector3;
-    type IntoIter = Vector3SetIntoIterator;
+    type IntoIter = Vector3SetIterator<'a>;
 
     fn into_iter(self) -> Self::IntoIter {
         Self::IntoIter {
-            set: self,
-            index: 0,
+            iter: self.map.into_iter(),
         }
     }
 }
@@ -146,14 +109,14 @@ mod test {
     #[test]
     fn one_by_one_empty() {
         let set = Vector3Set::new(Vector3::new(1, 1, 1));
-        assert_eq!(set.iter().next(), None);
+        assert_eq!(set.into_iter().next(), None);
     }
 
     #[test]
     fn one_by_one_filled() {
         let mut set = Vector3Set::new(Vector3::new(1, 1, 1));
         set.insert(Vector3::new(0, 0, 0));
-        let mut iter = set.iter();
+        let mut iter = set.into_iter();
         assert_eq!(iter.next(), Some(Vector3::new(0, 0, 0)));
         assert_eq!(iter.next(), None);
     }
@@ -161,7 +124,7 @@ mod test {
     #[test]
     fn two_by_two_empty() {
         let set = Vector3Set::new(Vector3::new(2, 2, 1));
-        let mut iter = set.iter();
+        let mut iter = set.into_iter();
         assert_eq!(iter.next(), None);
     }
 
@@ -169,7 +132,7 @@ mod test {
     fn two_by_two_with_one_1() {
         let mut set = Vector3Set::new(Vector3::new(2, 2, 1));
         set.insert(Vector3::new(0, 0, 0));
-        let mut iter = set.iter();
+        let mut iter = set.into_iter();
         assert_eq!(iter.next(), Some(Vector3::new(0, 0, 0)));
         assert_eq!(iter.next(), None);
     }
@@ -178,7 +141,7 @@ mod test {
     fn two_by_two_with_one_2() {
         let mut set = Vector3Set::new(Vector3::new(2, 2, 1));
         set.insert(Vector3::new(1, 0, 0));
-        let mut iter = set.iter();
+        let mut iter = set.into_iter();
         assert_eq!(iter.next(), Some(Vector3::new(1, 0, 0)));
         assert_eq!(iter.next(), None);
     }
@@ -187,7 +150,7 @@ mod test {
     fn two_by_two_with_one_3() {
         let mut set = Vector3Set::new(Vector3::new(2, 2, 1));
         set.insert(Vector3::new(0, 1, 0));
-        let mut iter = set.iter();
+        let mut iter = set.into_iter();
         assert_eq!(iter.next(), Some(Vector3::new(0, 1, 0)));
         assert_eq!(iter.next(), None);
     }
@@ -196,7 +159,7 @@ mod test {
     fn two_by_two_with_one_4() {
         let mut set = Vector3Set::new(Vector3::new(2, 2, 1));
         set.insert(Vector3::new(1, 1, 0));
-        let mut iter = set.iter();
+        let mut iter = set.into_iter();
         assert_eq!(iter.next(), Some(Vector3::new(1, 1, 0)));
         assert_eq!(iter.next(), None);
     }
@@ -206,7 +169,7 @@ mod test {
         let mut set = Vector3Set::new(Vector3::new(2, 2, 1));
         set.insert(Vector3::new(0, 0, 0));
         set.insert(Vector3::new(1, 0, 0));
-        let mut iter = set.iter();
+        let mut iter = set.into_iter();
         assert_eq!(iter.next(), Some(Vector3::new(0, 0, 0)));
         assert_eq!(iter.next(), Some(Vector3::new(1, 0, 0)));
         assert_eq!(iter.next(), None);
@@ -217,7 +180,7 @@ mod test {
         let mut set = Vector3Set::new(Vector3::new(2, 2, 1));
         set.insert(Vector3::new(0, 0, 0));
         set.insert(Vector3::new(0, 1, 0));
-        let mut iter = set.iter();
+        let mut iter = set.into_iter();
         assert_eq!(iter.next(), Some(Vector3::new(0, 0, 0)));
         assert_eq!(iter.next(), Some(Vector3::new(0, 1, 0)));
         assert_eq!(iter.next(), None);
@@ -228,7 +191,7 @@ mod test {
         let mut set = Vector3Set::new(Vector3::new(2, 2, 1));
         set.insert(Vector3::new(0, 0, 0));
         set.insert(Vector3::new(1, 1, 0));
-        let mut iter = set.iter();
+        let mut iter = set.into_iter();
         assert_eq!(iter.next(), Some(Vector3::new(0, 0, 0)));
         assert_eq!(iter.next(), Some(Vector3::new(1, 1, 0)));
         assert_eq!(iter.next(), None);
@@ -239,7 +202,7 @@ mod test {
         let mut set = Vector3Set::new(Vector3::new(2, 2, 1));
         set.insert(Vector3::new(1, 0, 0));
         set.insert(Vector3::new(0, 1, 0));
-        let mut iter = set.iter();
+        let mut iter = set.into_iter();
         assert_eq!(iter.next(), Some(Vector3::new(1, 0, 0)));
         assert_eq!(iter.next(), Some(Vector3::new(0, 1, 0)));
         assert_eq!(iter.next(), None);
@@ -250,7 +213,7 @@ mod test {
         let mut set = Vector3Set::new(Vector3::new(2, 2, 1));
         set.insert(Vector3::new(1, 0, 0));
         set.insert(Vector3::new(1, 1, 0));
-        let mut iter = set.iter();
+        let mut iter = set.into_iter();
         assert_eq!(iter.next(), Some(Vector3::new(1, 0, 0)));
         assert_eq!(iter.next(), Some(Vector3::new(1, 1, 0)));
         assert_eq!(iter.next(), None);
@@ -261,7 +224,7 @@ mod test {
         let mut set = Vector3Set::new(Vector3::new(2, 2, 1));
         set.insert(Vector3::new(0, 1, 0));
         set.insert(Vector3::new(1, 1, 0));
-        let mut iter = set.iter();
+        let mut iter = set.into_iter();
         assert_eq!(iter.next(), Some(Vector3::new(0, 1, 0)));
         assert_eq!(iter.next(), Some(Vector3::new(1, 1, 0)));
         assert_eq!(iter.next(), None);
@@ -274,7 +237,7 @@ mod test {
         set.insert(Vector3::new(0, 1, 0));
         set.insert(Vector3::new(1, 0, 0));
         set.insert(Vector3::new(1, 1, 0));
-        let mut iter = set.iter();
+        let mut iter = set.into_iter();
         assert_eq!(iter.next(), Some(Vector3::new(0, 0, 0)));
         assert_eq!(iter.next(), Some(Vector3::new(1, 0, 0)));
         assert_eq!(iter.next(), Some(Vector3::new(0, 1, 0)));
