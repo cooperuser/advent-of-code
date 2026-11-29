@@ -80,6 +80,7 @@ dependencies = [
  "aoc2025_day10",
  "aoc2025_day11",
  "aoc2025_day12",
+ "aoc2026_day01",
  "clap",
  "utils",
 ]
@@ -249,6 +250,13 @@ dependencies = [
 
 [[package]]
 name = "aoc2025_day12"
+version = "0.1.0"
+dependencies = [
+ "utils",
+]
+
+[[package]]
+name = "aoc2026_day01"
 version = "0.1.0"
 dependencies = [
  "utils",

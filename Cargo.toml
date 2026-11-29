@@ -3,15 +3,6 @@ name = "aoc"
 version = "0.1.0"
 edition = "2024"
 
-[workspace]
-resolver = "3"
-members = [
-	"utils",
-	"aoc2023/*",
-	"aoc2024/*",
-	"aoc2025/*",
-]
-
 [dependencies]
 clap = { version = "4.5.23", features = ["derive"] }
 utils = { path = "utils" }
@@ -84,7 +75,31 @@ aoc2025_day10 = { path = "aoc2025/day10" }
 aoc2025_day11 = { path = "aoc2025/day11" }
 aoc2025_day12 = { path = "aoc2025/day12" }
 
+# Advent of Code 2026
+aoc2026_day01 = { path = "aoc2026/day01" }
+# aoc2026_day02 = { path = "aoc2026/day02" }
+# aoc2026_day03 = { path = "aoc2026/day03" }
+# aoc2026_day04 = { path = "aoc2026/day04" }
+# aoc2026_day05 = { path = "aoc2026/day05" }
+# aoc2026_day06 = { path = "aoc2026/day06" }
+# aoc2026_day07 = { path = "aoc2026/day07" }
+# aoc2026_day08 = { path = "aoc2026/day08" }
+# aoc2026_day09 = { path = "aoc2026/day09" }
+# aoc2026_day10 = { path = "aoc2026/day10" }
+# aoc2026_day11 = { path = "aoc2026/day11" }
+# aoc2026_day12 = { path = "aoc2026/day12" }
+
 # itertools = "0.13.0"
 # ndarray = "0.14"
 # ndarray-linalg = { version = "0.13", features = ["openblas-static"] }
 # primes = "0.3.0"
+
+[workspace]
+resolver = "3"
+members = [
+  "aoc2023/*",
+  "aoc2024/*",
+  "aoc2025/*",
+  "aoc2026/*",
+  "utils",
+]
