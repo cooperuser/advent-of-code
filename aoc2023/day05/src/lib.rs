@@ -1,5 +1,3 @@
-#![feature(slice_split_once)]
-
 use std::{ops::Range, str::FromStr};
 use utils::prelude::*;
 
