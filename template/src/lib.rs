@@ -29,4 +29,4 @@ impl Solution<i64, i64> for Day {
     }
 }
 
-utils::solution::test_solution!(aoc2025, day00);
+utils::solution::test_solution!(aoc2026, day00);
