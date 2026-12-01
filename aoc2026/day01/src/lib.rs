@@ -3,12 +3,12 @@ use std::{
     collections::{BinaryHeap, HashMap},
 };
 
-use utils::prelude::*;
+use utils::{bucketable::Bucketable, prelude::*};
 
 pub struct Day {
     #[allow(dead_code)]
     raw: Vec<Rc<str>>,
-    numbers: HashMap<u32, u32>,
+    numbers: HashMap<u32, usize>,
 }
 
 impl Solution<u32, u32> for Day {
@@ -23,16 +23,12 @@ impl Solution<u32, u32> for Day {
     }
 
     fn new(raw: Vec<Rc<str>>) -> Self {
-        let mut numbers = HashMap::new();
-        for n in raw.iter().map(|n| n.parse().unwrap()) {
-            *numbers.entry(n).or_insert(0) += 1;
-        }
-
+        let numbers = raw.iter().map(|n| n.parse().unwrap()).bucket();
         Self { raw, numbers }
     }
 
     fn part_a(&self) -> Option<u32> {
-        let mut heap: BinaryHeap<Reverse<(u32, u32)>> = BinaryHeap::new();
+        let mut heap: BinaryHeap<Reverse<(usize, u32)>> = BinaryHeap::new();
         for (&k, &v) in &self.numbers {
             heap.push(Reverse((v, k)));
             if heap.len() > 3 {
@@ -43,7 +39,7 @@ impl Solution<u32, u32> for Day {
     }
 
     fn part_b(&self) -> Option<u32> {
-        let mut heap: BinaryHeap<(u32, u32)> = BinaryHeap::new();
+        let mut heap: BinaryHeap<(usize, u32)> = BinaryHeap::new();
         for (&k, &v) in &self.numbers {
             heap.push((v, k));
             if heap.len() > 3 {

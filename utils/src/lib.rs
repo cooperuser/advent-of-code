@@ -1,3 +1,4 @@
+pub mod bucketable;
 pub mod countable;
 pub mod direction;
 pub mod disjointset;
