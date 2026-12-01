@@ -6,8 +6,6 @@ use std::{
 use utils::{bucketable::Bucketable, prelude::*};
 
 pub struct Day {
-    #[allow(dead_code)]
-    raw: Vec<Rc<str>>,
     numbers: HashMap<u32, u32>,
 }
 
@@ -23,8 +21,9 @@ impl Solution<u32, u32> for Day {
     }
 
     fn new(raw: Vec<Rc<str>>) -> Self {
-        let numbers = raw.iter().map(|n| n.parse().unwrap()).bucket();
-        Self { raw, numbers }
+        Self {
+            numbers: raw.iter().map(|n| n.parse().unwrap()).bucket(),
+        }
     }
 
     fn part_a(&self) -> Option<u32> {
