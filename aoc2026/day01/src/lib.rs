@@ -8,12 +8,12 @@ use utils::prelude::*;
 pub struct Day {
     #[allow(dead_code)]
     raw: Vec<Rc<str>>,
-    numbers: HashMap<u64, u64>,
+    numbers: HashMap<u32, u32>,
 }
 
-impl Solution<u64, u64> for Day {
-    fn meta() -> Meta<u64, u64> {
-        Meta::<u64, u64> {
+impl Solution<u32, u32> for Day {
+    fn meta() -> Meta<u32, u32> {
+        Meta::<u32, u32> {
             input: include_str!("input.txt").to_string(),
             sample_a: include_str!("input_sample.txt").to_string(),
             sample_b: include_str!("input_sample.txt").to_string(),
@@ -31,8 +31,8 @@ impl Solution<u64, u64> for Day {
         Self { raw, numbers }
     }
 
-    fn part_a(&self) -> Option<u64> {
-        let mut heap: BinaryHeap<Reverse<(u64, u64)>> = BinaryHeap::new();
+    fn part_a(&self) -> Option<u32> {
+        let mut heap: BinaryHeap<Reverse<(u32, u32)>> = BinaryHeap::new();
         for (&k, &v) in &self.numbers {
             heap.push(Reverse((v, k)));
             if heap.len() > 3 {
@@ -42,8 +42,8 @@ impl Solution<u64, u64> for Day {
         Some(heap.iter().map(|pair| pair.0.1).product())
     }
 
-    fn part_b(&self) -> Option<u64> {
-        let mut heap: BinaryHeap<(u64, u64)> = BinaryHeap::new();
+    fn part_b(&self) -> Option<u32> {
+        let mut heap: BinaryHeap<(u32, u32)> = BinaryHeap::new();
         for (&k, &v) in &self.numbers {
             heap.push((v, k));
             if heap.len() > 3 {
