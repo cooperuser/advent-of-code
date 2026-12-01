@@ -1,9 +1,6 @@
-use std::{
-    cmp::Reverse,
-    collections::{BinaryHeap, HashMap},
-};
+use std::collections::HashMap;
 
-use utils::{bucketable::Bucketable, prelude::*};
+use utils::{bucketable::Bucketable, highest_lowest::HighestLowest, prelude::*};
 
 pub struct Day {
     numbers: HashMap<u32, u32>,
@@ -27,25 +24,11 @@ impl Solution<u32, u32> for Day {
     }
 
     fn part_a(&self) -> Option<u32> {
-        let mut heap: BinaryHeap<Reverse<(u32, u32)>> = BinaryHeap::new();
-        for (&k, &v) in &self.numbers {
-            heap.push(Reverse((v, k)));
-            if heap.len() > 3 {
-                heap.pop();
-            }
-        }
-        Some(heap.iter().map(|pair| pair.0.1).product())
+        Some(self.numbers.get_highest_n(3).iter().cloned().product())
     }
 
     fn part_b(&self) -> Option<u32> {
-        let mut heap: BinaryHeap<(u32, u32)> = BinaryHeap::new();
-        for (&k, &v) in &self.numbers {
-            heap.push((v, k));
-            if heap.len() > 3 {
-                heap.pop();
-            }
-        }
-        Some(heap.iter().map(|pair| pair.1).product())
+        Some(self.numbers.get_lowest_n(3).iter().cloned().product())
     }
 }
 

@@ -4,6 +4,7 @@ pub mod direction;
 pub mod disjointset;
 pub mod gaussjordan;
 pub mod graph;
+pub mod highest_lowest;
 pub mod prelude;
 pub mod ranges;
 pub mod solution;
