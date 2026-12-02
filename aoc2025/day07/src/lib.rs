@@ -13,13 +13,7 @@ pub struct Day {
 
 impl Solution<usize, usize> for Day {
     fn meta() -> Meta<usize, usize> {
-        Meta::<usize, usize> {
-            input: include_str!("input.txt").to_string(),
-            sample_a: include_str!("input_sample.txt").to_string(),
-            sample_b: include_str!("input_sample.txt").to_string(),
-            answer_a: 21,
-            answer_b: 40,
-        }
+        utils::solution::meta!(21, 40)
     }
 
     fn new(raw: Vec<Rc<str>>) -> Self {

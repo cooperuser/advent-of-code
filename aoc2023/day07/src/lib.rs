@@ -103,13 +103,7 @@ impl Name {
 
 impl Solution<i64, i64> for Day {
     fn meta() -> Meta<i64, i64> {
-        Meta::<i64, i64> {
-            input: include_str!("input.txt").to_string(),
-            sample_a: include_str!("input_sample.txt").to_string(),
-            sample_b: include_str!("input_sample.txt").to_string(),
-            answer_a: 6440,
-            answer_b: 5905,
-        }
+        utils::solution::meta!(6440, 5905)
     }
 
     fn new(raw: Vec<Rc<str>>) -> Self {

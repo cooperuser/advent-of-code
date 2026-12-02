@@ -28,13 +28,7 @@ struct Region {
 
 impl Solution<usize, usize> for Day {
     fn meta() -> Meta<usize, usize> {
-        Meta::<usize, usize> {
-            input: include_str!("input.txt").to_string(),
-            sample_a: include_str!("input_sample.txt").to_string(),
-            sample_b: include_str!("input_sample.txt").to_string(),
-            answer_a: 2,
-            answer_b: 0,
-        }
+        utils::solution::meta!(2, 0)
     }
 
     fn new(raw: Vec<Rc<str>>) -> Self {

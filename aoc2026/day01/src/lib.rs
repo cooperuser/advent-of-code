@@ -8,13 +8,7 @@ pub struct Day {
 
 impl Solution<u32, u32> for Day {
     fn meta() -> Meta<u32, u32> {
-        Meta::<u32, u32> {
-            input: include_str!("input.txt").to_string(),
-            sample_a: include_str!("input_sample.txt").to_string(),
-            sample_b: include_str!("input_sample.txt").to_string(),
-            answer_a: 186276,
-            answer_b: 193050,
-        }
+        utils::solution::meta!(186276, 193050)
     }
 
     fn new(raw: Vec<Rc<str>>) -> Self {

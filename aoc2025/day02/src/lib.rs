@@ -11,13 +11,7 @@ pub struct Day {
 
 impl Solution<i64, i64> for Day {
     fn meta() -> Meta<i64, i64> {
-        Meta::<i64, i64> {
-            input: include_str!("input.txt").to_string(),
-            sample_a: include_str!("input_sample.txt").to_string(),
-            sample_b: include_str!("input_sample.txt").to_string(),
-            answer_a: 1227775554,
-            answer_b: 4174379265,
-        }
+        utils::solution::meta!(1227775554, 4174379265)
     }
 
     fn new(raw: Vec<Rc<str>>) -> Self {

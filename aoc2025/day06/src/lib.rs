@@ -30,13 +30,7 @@ impl Column {
 
 impl Solution<i64, i64> for Day {
     fn meta() -> Meta<i64, i64> {
-        Meta::<i64, i64> {
-            input: include_str!("input.txt").to_string(),
-            sample_a: include_str!("input_sample.txt").to_string(),
-            sample_b: include_str!("input_sample.txt").to_string(),
-            answer_a: 4277556,
-            answer_b: 3263827,
-        }
+        utils::solution::meta!(4277556, 3263827)
     }
 
     fn new(raw: Vec<Rc<str>>) -> Self {

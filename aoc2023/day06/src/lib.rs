@@ -33,13 +33,7 @@ impl Race {
 
 impl Solution<usize, usize> for Day {
     fn meta() -> Meta<usize, usize> {
-        Meta::<usize, usize> {
-            input: include_str!("input.txt").to_string(),
-            sample_a: include_str!("input_sample.txt").to_string(),
-            sample_b: include_str!("input_sample.txt").to_string(),
-            answer_a: 288,
-            answer_b: 71503,
-        }
+        utils::solution::meta!(288, 71503)
     }
 
     fn new(raw: Vec<Rc<str>>) -> Self {

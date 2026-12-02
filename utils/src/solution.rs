@@ -118,3 +118,31 @@ macro_rules! test_solution {
 }
 
 pub use test_solution;
+
+/// Builds a day's `Meta`, embedding its input files at compile time.
+///
+/// - `meta!(a, b)` uses `input_sample.txt` for both parts.
+/// - `meta!(a, b, split)` uses `input_sample_a.txt` and `input_sample_b.txt`.
+#[macro_export]
+macro_rules! meta {
+    ($a:expr, $b:expr, split) => {
+        Meta {
+            input: include_str!("input.txt").to_string(),
+            sample_a: include_str!("input_sample_a.txt").to_string(),
+            sample_b: include_str!("input_sample_b.txt").to_string(),
+            answer_a: $a,
+            answer_b: $b,
+        }
+    };
+    ($a:expr, $b:expr) => {
+        Meta {
+            input: include_str!("input.txt").to_string(),
+            sample_a: include_str!("input_sample.txt").to_string(),
+            sample_b: include_str!("input_sample.txt").to_string(),
+            answer_a: $a,
+            answer_b: $b,
+        }
+    };
+}
+
+pub use meta;
