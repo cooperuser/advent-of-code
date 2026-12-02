@@ -77,7 +77,7 @@ aoc2025_day12 = { path = "aoc2025/day12" }
 
 # Advent of Code 2026
 aoc2026_day01 = { path = "aoc2026/day01" }
-# aoc2026_day02 = { path = "aoc2026/day02" }
+aoc2026_day02 = { path = "aoc2026/day02" }
 # aoc2026_day03 = { path = "aoc2026/day03" }
 # aoc2026_day04 = { path = "aoc2026/day04" }
 # aoc2026_day05 = { path = "aoc2026/day05" }

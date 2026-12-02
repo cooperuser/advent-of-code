@@ -2,7 +2,7 @@ use utils::solution::{Run, Solution};
 
 pub const DAYS: &[fn(bool) -> Run] = &[
     aoc2026_day01::Day::run,
-    // aoc2026_day02::Day::run,
+    aoc2026_day02::Day::run,
     // aoc2026_day03::Day::run,
     // aoc2026_day04::Day::run,
     // aoc2026_day05::Day::run,
