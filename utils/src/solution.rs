@@ -20,8 +20,9 @@ pub trait Solution<T: std::fmt::Display + Eq, U: std::fmt::Display + Eq> {
         Self: Sized,
     {
         let meta = Self::meta();
+        let input = split(meta.input);
         let start = std::time::Instant::now();
-        let real = Self::new(split(meta.input));
+        let real = Self::new(input);
         let duration = start.elapsed();
 
         if silenced {
