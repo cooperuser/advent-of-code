@@ -45,8 +45,7 @@ impl Solution<i64, i64> for Day {
                 if b.x <= a.x {
                     continue;
                 }
-                let offset = b - a;
-                let flipped = Vector::new(offset.y, -offset.x);
+                let flipped = (b - a).rot90();
                 let c = a + flipped;
                 let d = b + flipped;
 
