@@ -1,0 +1,1 @@
+clear; cargo run --profile perf -- -b $@
