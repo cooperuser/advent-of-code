@@ -26,7 +26,7 @@ impl Barcode {
 
     fn find_stamp(&self) -> usize {
         let unique: HashSet<_> = self.0.iter().flatten().collect();
-        if unique.is_empty() {
+        if unique.len() < 2 {
             return 1;
         }
 
