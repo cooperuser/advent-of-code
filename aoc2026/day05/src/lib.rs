@@ -31,7 +31,7 @@ impl Button {
                     .map(|(i, n)| n * 10usize.pow(len - i as u32 - 1))
                     .sum()
             }
-            Button::Octal => to_octal(display),
+            Button::Octal => Day::to_octal(display),
             Button::Backspace => display / 10,
         };
 
@@ -40,23 +40,6 @@ impl Button {
         }
         pressed
     }
-}
-
-fn to_octal(value: usize) -> usize {
-    let mut octal = Vec::new();
-    let mut value = value;
-    while value > 0 {
-        octal.push(value % 8);
-        value /= 8;
-    }
-
-    let len = octal.len() as u32;
-    octal
-        .iter()
-        .rev()
-        .enumerate()
-        .map(|(i, o)| o * 10usize.pow(len - i as u32 - 1))
-        .sum()
 }
 
 impl Solution<usize, usize> for Day {
@@ -89,11 +72,11 @@ impl Solution<usize, usize> for Day {
     }
 
     fn part_a(&self) -> Option<usize> {
-        let mut possible: HashSet<usize> = HashSet::new();
+        let mut possible: [bool; 1000] = [false; 1000];
         let mut queue: VecDeque<(usize, usize)> = VecDeque::new();
         queue.push_back((0, 0));
         while let Some((presses, display)) = queue.pop_front() {
-            possible.insert(display);
+            possible[display] = true;
             if presses == 3 {
                 continue;
             }
@@ -102,29 +85,65 @@ impl Solution<usize, usize> for Day {
                 queue.push_back((presses + 1, b.press(display)));
             }
         }
-        Some(possible.iter().sum())
+
+        Some(
+            possible
+                .iter()
+                .enumerate()
+                .filter(|&(_, &p)| p)
+                .map(|(i, _)| i)
+                .sum(),
+        )
     }
 
     fn part_b(&self) -> Option<usize> {
-        let mut possible: HashSet<usize> = HashSet::new();
+        let mut possible: [bool; 10000] = [false; 10000];
         let mut unseen: HashSet<usize> = HashSet::from([0]);
         while !unseen.is_empty() {
             let mut next = HashSet::new();
             for &display in &unseen {
-                if !possible.insert(display) {
+                if possible[display] {
                     continue;
                 }
+                possible[display] = true;
 
                 for &b in &self.buttons {
                     let pressed = b.press(display);
-                    if !possible.contains(&pressed) {
+                    if !possible[pressed] {
                         next.insert(pressed);
                     }
                 }
             }
             unseen = next;
         }
-        Some(possible.iter().sum())
+
+        Some(
+            possible
+                .iter()
+                .enumerate()
+                .filter(|&(_, &p)| p)
+                .map(|(i, _)| i)
+                .sum(),
+        )
+    }
+}
+
+impl Day {
+    fn to_octal(value: usize) -> usize {
+        let mut octal = Vec::new();
+        let mut value = value;
+        while value > 0 {
+            octal.push(value % 8);
+            value /= 8;
+        }
+
+        let len = octal.len() as u32;
+        octal
+            .iter()
+            .rev()
+            .enumerate()
+            .map(|(i, o)| o * 10usize.pow(len - i as u32 - 1))
+            .sum()
     }
 }
 
