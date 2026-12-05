@@ -72,59 +72,11 @@ impl Solution<usize, usize> for Day {
     }
 
     fn part_a(&self) -> Option<usize> {
-        let mut possible: [bool; 1000] = [false; 1000];
-        let mut queue: VecDeque<(usize, usize)> = VecDeque::new();
-        queue.push_back((0, 0));
-        while let Some((presses, display)) = queue.pop_front() {
-            possible[display] = true;
-            if presses == 3 {
-                continue;
-            }
-
-            for &b in &self.buttons {
-                queue.push_back((presses + 1, b.press(display)));
-            }
-        }
-
-        Some(
-            possible
-                .iter()
-                .enumerate()
-                .filter(|&(_, &p)| p)
-                .map(|(i, _)| i)
-                .sum(),
-        )
+        Some(self.reachable(3))
     }
 
     fn part_b(&self) -> Option<usize> {
-        let mut possible: [bool; 10000] = [false; 10000];
-        let mut unseen: HashSet<usize> = HashSet::from([0]);
-        while !unseen.is_empty() {
-            let mut next = HashSet::new();
-            for &display in &unseen {
-                if possible[display] {
-                    continue;
-                }
-                possible[display] = true;
-
-                for &b in &self.buttons {
-                    let pressed = b.press(display);
-                    if !possible[pressed] {
-                        next.insert(pressed);
-                    }
-                }
-            }
-            unseen = next;
-        }
-
-        Some(
-            possible
-                .iter()
-                .enumerate()
-                .filter(|&(_, &p)| p)
-                .map(|(i, _)| i)
-                .sum(),
-        )
+        Some(self.reachable(usize::MAX))
     }
 }
 
@@ -143,6 +95,35 @@ impl Day {
             .rev()
             .enumerate()
             .map(|(i, o)| o * 10usize.pow(len - i as u32 - 1))
+            .sum()
+    }
+
+    fn reachable(&self, max_presses: usize) -> usize {
+        let mut seen = [false; 10000];
+        seen[0] = true;
+        let mut frontier = vec![0];
+        for _ in 0..max_presses {
+            let mut next = Vec::new();
+            for &display in &frontier {
+                for b in &self.buttons {
+                    let pressed = b.press(display);
+                    if !seen[pressed] {
+                        seen[pressed] = true;
+                        next.push(pressed);
+                    }
+                }
+            }
+
+            if next.is_empty() {
+                break;
+            }
+            frontier = next;
+        }
+
+        seen.iter()
+            .enumerate()
+            .filter(|&(_, &s)| s)
+            .map(|(i, _)| i)
             .sum()
     }
 }
