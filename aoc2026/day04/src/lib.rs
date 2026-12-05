@@ -74,7 +74,8 @@ impl Solution<usize, usize> for Day {
                     'g' => Some(Color::Green),
                     'b' => Some(Color::Blue),
                     'v' => Some(Color::Violet),
-                    _ => None,
+                    '?' => None,
+                    c => unreachable!("Unexpected character: `{c}`"),
                 })
                 .collect();
             barcodes.push(barcode);
