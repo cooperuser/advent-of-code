@@ -1,9 +1,6 @@
 use utils::prelude::*;
 
-pub struct Day {
-    #[allow(dead_code)]
-    raw: Vec<Rc<str>>,
-}
+pub struct Day {}
 
 impl Solution<i64, i64> for Day {
     fn meta() -> Meta<i64, i64> {
@@ -11,7 +8,7 @@ impl Solution<i64, i64> for Day {
     }
 
     fn new(raw: Vec<Rc<str>>) -> Self {
-        Self { raw }
+        Self {}
     }
 
     fn part_a(&self) -> Option<i64> {
