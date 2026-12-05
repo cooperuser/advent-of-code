@@ -67,7 +67,7 @@ impl Solution<u16, u16> for Day {
         for i in &self.instructions {
             let value = i.value() as u16;
             let offset = 6 * u16::from(value <= last);
-            moves += value - last + offset;
+            moves += value + offset - last;
             last = value;
         }
         Some(moves)
@@ -84,7 +84,7 @@ impl Solution<u16, u16> for Day {
 
             let value = k.value() as u16;
             let offset = u16::from(value <= last);
-            moves += value - last + 6 * (count + offset - 1);
+            moves += value + 6 * (count + offset - 1) - last;
             last = value;
         }
         Some(moves)
