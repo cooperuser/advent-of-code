@@ -1,10 +1,8 @@
 use std::collections::{HashSet, VecDeque};
 
-use utils::prelude::*;
+use utils::{digits::Digits, prelude::*};
 
 pub struct Day {
-    #[allow(dead_code)]
-    raw: Vec<Rc<str>>,
     buttons: Vec<Button>,
 }
 
@@ -25,26 +23,18 @@ impl Button {
             Button::Multiply(num) => display * num,
             Button::Divide(num) => display / num,
             Button::Replace(a, b) => {
-                if display == a {
-                    return b;
-                }
-                let mut numbers = Vec::new();
-                let mut display = display;
-                while display != 0 {
-                    let number = display % 10;
-                    numbers.push(number);
-                    display /= 10
-                }
-                numbers.reverse();
-                let numbers: Vec<_> = numbers
-                    .iter()
-                    .map(|&n| if n == a { b } else { n })
-                    .collect();
-                collapse(&numbers)
+                let len = display.checked_ilog10().unwrap_or(0) + 1;
+                display
+                    .digits()
+                    .map(|n| if n == a { b } else { n })
+                    .enumerate()
+                    .map(|(i, n)| n * 10usize.pow(len - i as u32 - 1))
+                    .sum()
             }
-            Button::Octal => format!("{display:o}").parse().unwrap(),
+            Button::Octal => to_octal(display),
             Button::Backspace => display / 10,
         };
+
         if pressed > 9999 {
             return display;
         }
@@ -52,13 +42,21 @@ impl Button {
     }
 }
 
-fn collapse(display: &[usize]) -> usize {
-    let mut value = 0;
-    let length = display.len();
-    for (i, d) in display.iter().enumerate() {
-        value += 10_usize.pow((length - i - 1) as u32) * d;
+fn to_octal(value: usize) -> usize {
+    let mut octal = Vec::new();
+    let mut value = value;
+    while value > 0 {
+        octal.push(value % 8);
+        value /= 8;
     }
-    value
+
+    let len = octal.len() as u32;
+    octal
+        .iter()
+        .rev()
+        .enumerate()
+        .map(|(i, o)| o * 10usize.pow(len - i as u32 - 1))
+        .sum()
 }
 
 impl Solution<usize, usize> for Day {
@@ -71,7 +69,7 @@ impl Solution<usize, usize> for Day {
         for line in raw[0].split_whitespace() {
             let line = line.strip_prefix('[').unwrap();
             let line = line.strip_suffix(']').unwrap();
-            let button = match line {
+            buttons.push(match line {
                 "bksp" => Button::Backspace,
                 "oct" => Button::Octal,
                 other => {
@@ -85,10 +83,9 @@ impl Solution<usize, usize> for Day {
                         Button::Append(other.parse().unwrap())
                     }
                 }
-            };
-            buttons.push(button);
+            });
         }
-        Self { raw, buttons }
+        Self { buttons }
     }
 
     fn part_a(&self) -> Option<usize> {
@@ -100,6 +97,7 @@ impl Solution<usize, usize> for Day {
             if presses == 3 {
                 continue;
             }
+
             for &b in &self.buttons {
                 queue.push_back((presses + 1, b.press(display)));
             }
@@ -116,6 +114,7 @@ impl Solution<usize, usize> for Day {
                 if !possible.insert(display) {
                     continue;
                 }
+
                 for &b in &self.buttons {
                     let pressed = b.press(display);
                     if !possible.contains(&pressed) {

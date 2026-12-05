@@ -1,5 +1,6 @@
 pub mod bucketable;
 pub mod countable;
+pub mod digits;
 pub mod direction;
 pub mod disjointset;
 pub mod gaussjordan;
