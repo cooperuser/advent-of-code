@@ -1,6 +1,4 @@
-use std::collections::{HashSet, VecDeque};
-
-use utils::{digits::Digits, prelude::*};
+use utils::prelude::*;
 
 pub struct Day {
     buttons: Vec<Button>,
@@ -23,15 +21,13 @@ impl Button {
             Button::Multiply(num) => display * num,
             Button::Divide(num) => display / num,
             Button::Replace(a, b) => {
-                let len = display.checked_ilog10().unwrap_or(0) + 1;
-                display
-                    .digits()
-                    .map(|n| if n == a { b } else { n })
-                    .enumerate()
-                    .map(|(i, n)| n * 10usize.pow(len - i as u32 - 1))
-                    .sum()
+                if display == 0 {
+                    if a == 0 { b } else { 0 }
+                } else {
+                    map_digits(display, 10, |n| if n == a { b } else { n })
+                }
             }
-            Button::Octal => Day::to_octal(display),
+            Button::Octal => map_digits(display, 8, |d| d),
             Button::Backspace => display / 10,
         };
 
@@ -81,23 +77,6 @@ impl Solution<usize, usize> for Day {
 }
 
 impl Day {
-    fn to_octal(value: usize) -> usize {
-        let mut octal = Vec::new();
-        let mut value = value;
-        while value > 0 {
-            octal.push(value % 8);
-            value /= 8;
-        }
-
-        let len = octal.len() as u32;
-        octal
-            .iter()
-            .rev()
-            .enumerate()
-            .map(|(i, o)| o * 10usize.pow(len - i as u32 - 1))
-            .sum()
-    }
-
     fn reachable(&self, max_presses: usize) -> usize {
         let mut seen = [false; 10000];
         seen[0] = true;
@@ -126,6 +105,22 @@ impl Day {
             .map(|(i, _)| i)
             .sum()
     }
+}
+
+/// Reads a number's digits in some base, starting from the lowest one.
+/// It changes each digit with `f` and writes the result back out as a decimal-looking number.
+fn map_digits(mut value: usize, base: usize, f: impl Fn(usize) -> usize) -> usize {
+    let mut result = 0;
+    let mut place = 1;
+    while value > 0 {
+        // take lowest digit, transform it, put it in the current slot
+        result += f(value % base) * place;
+        // next output slot is one decimal place higher
+        place *= 10;
+        // drop the digit that was just used
+        value /= base;
+    }
+    result
 }
 
 utils::solution::test_solution!(aoc2026, day05);
