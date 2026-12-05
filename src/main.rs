@@ -39,13 +39,21 @@ fn main() {
 
     let day = args.day.unwrap_or(days.len());
     if args.bench {
-        let count = args.count as u32;
+        // Warm-up runs, to get the cache hot and ready
+        for _ in 0..3 {
+            days[day - 1](true);
+        }
+        let count = (args.count as u32).max(1);
         let times: Vec<_> = (0..count).map(|_| days[day - 1](true).unwrap()).collect();
-        let parse = times.iter().map(|(p, _, _)| p).sum::<std::time::Duration>() / count;
-        let a = times.iter().map(|(_, a, _)| a).sum::<std::time::Duration>() / count;
-        let b = times.iter().map(|(_, _, b)| b).sum::<std::time::Duration>() / count;
+        let mut parse: Vec<_> = times.iter().map(|(p, _, _)| p).collect();
+        let mut a: Vec<_> = times.iter().map(|(_, a, _)| a).collect();
+        let mut b: Vec<_> = times.iter().map(|(_, _, b)| b).collect();
+        let mid = (count as usize - 1) / 2;
+        let parse = *parse.select_nth_unstable(mid).1;
+        let a = *a.select_nth_unstable(mid).1;
+        let b = *b.select_nth_unstable(mid).1;
         println!("======= {} Day {day:0>2} =======", args.year);
-        println!("(average over {count} runs)");
+        println!("(median over {count} runs)");
         println!("parse :\t{parse:?}");
         println!("part_a:\t{a:?}");
         println!("part_b:\t{b:?}");

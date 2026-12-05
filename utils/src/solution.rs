@@ -20,17 +20,17 @@ pub trait Solution<T: std::fmt::Display + Eq, U: std::fmt::Display + Eq> {
         Self: Sized,
     {
         let meta = Self::meta();
-        let input = split(meta.input);
+        let input = std::hint::black_box(split(meta.input));
         let start = std::time::Instant::now();
-        let real = Self::new(input);
+        let real = std::hint::black_box(Self::new(input));
         let duration = start.elapsed();
 
         if silenced {
             let start = std::time::Instant::now();
-            real.part_a();
+            std::hint::black_box(real.part_a());
             let a = start.elapsed();
             let start = std::time::Instant::now();
-            real.part_b();
+            std::hint::black_box(real.part_b());
             let b = start.elapsed();
             return Some((duration, a, b));
         }

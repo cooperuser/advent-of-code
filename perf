@@ -1,1 +1,5 @@
-clear; cargo run --profile perf -- -b $@
+#!/usr/bin/env bash
+set -e
+cargo build --profile perf
+clear
+taskset -c 2 ./target/perf/aoc -b "$@"
