@@ -31,24 +31,16 @@ impl Barcode {
         }
 
         'stamp: for stamp_size in unique.len().. {
-            let chunks: Vec<_> = self.0.chunks(stamp_size).collect();
-            let mut stamp: Vec<Option<Color>> = vec![None; stamp_size];
-
             for i in 0..stamp_size {
                 let mut found = None;
-                for &chunk in &chunks {
-                    if i >= chunk.len() {
-                        continue;
-                    }
-                    if chunk[i].is_none() {
-                        continue;
-                    }
-                    if found.is_some() && found != chunk[i] {
+                // Get around needing .chunks() by using .step_by()
+                // .flatten() skips the ? slots, and makes c a plain Color.
+                for &c in self.0.iter().skip(i).step_by(stamp_size).flatten() {
+                    if found.is_some_and(|f| f != c) {
                         continue 'stamp;
                     }
-                    found = chunk[i];
+                    found = Some(c);
                 }
-                stamp[i] = found;
             }
             return stamp_size;
         }
