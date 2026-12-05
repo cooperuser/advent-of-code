@@ -79,7 +79,7 @@ pub trait Solution<T: std::fmt::Display + Eq, U: std::fmt::Display + Eq> {
 }
 
 pub fn split(input: String) -> Vec<Rc<str>> {
-    input.trim_end().split('\n').map(Rc::from).collect()
+    input.trim_end().lines().map(Rc::from).collect()
 }
 
 #[derive(Clone)]
