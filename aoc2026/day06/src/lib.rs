@@ -47,47 +47,52 @@ impl Solution<usize, String> for Day {
 
     fn part_b(&self) -> Option<String> {
         let size = self.map.len().isqrt() - 1;
-        let (pos1, pos2, pos3, target) = self.get_target();
-        let mut adjusted_positions: HashMap<usize, Vector> = HashMap::new();
-        adjusted_positions.insert(1, pos1);
-        adjusted_positions.insert(2, pos2);
-        adjusted_positions.insert(3, pos3);
+        let (pos1, pos2, _, target) = self.get_target();
 
-        let mut distances: [HashMap<usize, usize>; 3] =
-            [HashMap::new(), HashMap::new(), HashMap::new()];
+        let mut distances_nw: HashMap<usize, usize> = HashMap::new();
+        let mut distances_sw: HashMap<usize, usize> = HashMap::new();
         let mut corners = Vec::new();
-        let mut queue: VecDeque<(usize, usize, usize)> = VecDeque::new();
-        for (i, (&corner, _)) in self
-            .map
-            .iter()
-            .filter(|(_, links)| links.len() == 2)
-            .take(3)
-            .enumerate()
-        {
-            queue.push_back((corner, 0, i));
+
+        let mut queue: VecDeque<(usize, usize)> = VecDeque::new();
+        for (&corner, _) in self.map.iter().filter(|(_, links)| links.len() == 2) {
+            if queue.is_empty() {
+                queue.push_back((corner, 0));
+            }
             corners.push(corner);
         }
 
-        while let Some((light, distance, i)) = queue.pop_front() {
-            if distances[i].contains_key(&light) {
+        while let Some((light, distance)) = queue.pop_front() {
+            if distances_nw.contains_key(&light) {
                 continue;
             }
-            distances[i].insert(light, distance);
+            distances_nw.insert(light, distance);
             for &link in self.map.get(&light).unwrap() {
-                queue.push_back((link, distance + 1, i));
+                queue.push_back((link, distance + 1));
             }
         }
 
         let south_west = (1..3)
-            .min_by_key(|&i| distances[0].get(&corners[i]))
+            .min_by_key(|&i| distances_nw.get(&corners[i]))
             .unwrap();
+
+        queue.push_back((corners[south_west], 0));
+        while let Some((light, distance)) = queue.pop_front() {
+            if distances_sw.contains_key(&light) {
+                continue;
+            }
+            distances_sw.insert(light, distance);
+            for &link in self.map.get(&light).unwrap() {
+                queue.push_back((link, distance + 1));
+            }
+        }
+
         let mut positions: HashMap<usize, Vector> = HashMap::new();
         let a = Vector::zero();
         let b = Vector::new_usize(0, size);
 
         for light in [1, 2, 3, target] {
-            let &nw = distances[0].get(&light).unwrap();
-            let &sw = distances[south_west].get(&light).unwrap();
+            let &nw = distances_nw.get(&light).unwrap();
+            let &sw = distances_sw.get(&light).unwrap();
             positions.insert(light, Self::bounded_manhatten_triangulation(a, b, nw, sw));
         }
 
