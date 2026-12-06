@@ -53,18 +53,15 @@ impl Solution<usize, String> for Day {
         adjusted_positions.insert(2, pos2);
         adjusted_positions.insert(3, pos3);
 
-        let mut distances: [HashMap<usize, usize>; 4] = [
-            HashMap::new(),
-            HashMap::new(),
-            HashMap::new(),
-            HashMap::new(),
-        ];
+        let mut distances: [HashMap<usize, usize>; 3] =
+            [HashMap::new(), HashMap::new(), HashMap::new()];
         let mut corners = Vec::new();
         let mut queue: VecDeque<(usize, usize, usize)> = VecDeque::new();
         for (i, (&corner, _)) in self
             .map
             .iter()
             .filter(|(_, links)| links.len() == 2)
+            .take(3)
             .enumerate()
         {
             queue.push_back((corner, 0, i));
@@ -81,27 +78,14 @@ impl Solution<usize, String> for Day {
             }
         }
 
-        let opposite = corners
-            .iter()
-            .enumerate()
-            .max_by_key(|&(_, corner)| distances[0].get(corner))
-            .unwrap()
-            .0;
-        let mut others = (1..4).filter(|&i| i != opposite);
-        let (north_east, south_west) = (others.next().unwrap(), others.next().unwrap());
+        let south_west = (1..3)
+            .min_by_key(|&i| distances[0].get(&corners[i]))
+            .unwrap();
         let mut positions: HashMap<usize, Vector> = HashMap::new();
         let a = Vector::zero();
         let b = Vector::new_usize(0, size);
-        positions.insert(corners[0], a);
-        positions.insert(corners[opposite], Vector::new_usize(size, size));
-        positions.insert(corners[north_east], Vector::new_usize(size, 0));
-        positions.insert(corners[south_west], b);
 
         for light in [1, 2, 3, target] {
-            if positions.contains_key(&light) {
-                continue;
-            }
-
             let &nw = distances[0].get(&light).unwrap();
             let &sw = distances[south_west].get(&light).unwrap();
             positions.insert(light, Self::bounded_manhatten_triangulation(a, b, nw, sw));
