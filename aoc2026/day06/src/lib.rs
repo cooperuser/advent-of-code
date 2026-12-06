@@ -53,21 +53,23 @@ impl Solution<usize, String> for Day {
         let mut distances_sw: HashMap<usize, usize> = HashMap::new();
         let mut corners = Vec::new();
 
-        let mut queue: VecDeque<(usize, usize)> = VecDeque::new();
+        let mut queue: VecDeque<usize> = VecDeque::new();
         for (&corner, _) in self.map.iter().filter(|(_, links)| links.len() == 2) {
             if queue.is_empty() {
-                queue.push_back((corner, 0));
+                distances_nw.insert(corner, 0);
+                queue.push_back(corner);
             }
             corners.push(corner);
         }
 
-        while let Some((light, distance)) = queue.pop_front() {
-            if distances_nw.contains_key(&light) {
-                continue;
-            }
-            distances_nw.insert(light, distance);
+        while let Some(light) = queue.pop_front() {
+            let distance = distances_nw[&light] + 1;
             for &link in self.map.get(&light).unwrap() {
-                queue.push_back((link, distance + 1));
+                if distances_nw.contains_key(&link) {
+                    continue;
+                }
+                distances_nw.insert(link, distance);
+                queue.push_back(link);
             }
         }
 
@@ -75,14 +77,16 @@ impl Solution<usize, String> for Day {
             .min_by_key(|&i| distances_nw.get(&corners[i]))
             .unwrap();
 
-        queue.push_back((corners[south_west], 0));
-        while let Some((light, distance)) = queue.pop_front() {
-            if distances_sw.contains_key(&light) {
-                continue;
-            }
-            distances_sw.insert(light, distance);
+        distances_sw.insert(corners[south_west], 0);
+        queue.push_back(corners[south_west]);
+        while let Some(light) = queue.pop_front() {
+            let distance = distances_sw[&light] + 1;
             for &link in self.map.get(&light).unwrap() {
-                queue.push_back((link, distance + 1));
+                if distances_sw.contains_key(&link) {
+                    continue;
+                }
+                distances_sw.insert(link, distance);
+                queue.push_back(link);
             }
         }
 
