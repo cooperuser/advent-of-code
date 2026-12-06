@@ -97,7 +97,7 @@ impl Solution<usize, String> for Day {
         positions.insert(corners[north_east], Vector::new_usize(size, 0));
         positions.insert(corners[south_west], b);
 
-        for &light in self.map.keys() {
+        for light in [1, 2, 3, target] {
             if positions.contains_key(&light) {
                 continue;
             }
@@ -108,46 +108,34 @@ impl Solution<usize, String> for Day {
         }
 
         let expected = pos2 - pos1;
-        let actual = *positions.get(&2).unwrap() - *positions.get(&1).unwrap();
+        let mut anchor = *positions.get(&1).unwrap();
+        let mut target = *positions.get(&target).unwrap();
+        let actual = *positions.get(&2).unwrap() - anchor;
         if expected.x == actual.x && expected.y == -actual.y {
-            positions = positions
-                .iter()
-                .map(|(&l, &p)| (l, Vector::new(p.x, -p.y)))
-                .collect();
+            anchor = Vector::new(anchor.x, -anchor.y);
+            target = Vector::new(target.x, -target.y);
         } else if expected.x == -actual.x && expected.y == actual.y {
-            positions = positions
-                .iter()
-                .map(|(&l, &p)| (l, Vector::new(-p.x, p.y)))
-                .collect();
+            anchor = Vector::new(-anchor.x, anchor.y);
+            target = Vector::new(-target.x, target.y);
         } else if expected.x == -actual.x && expected.y == -actual.y {
-            positions = positions
-                .iter()
-                .map(|(&l, &p)| (l, Vector::new(-p.x, -p.y)))
-                .collect();
+            anchor = Vector::new(-anchor.x, -anchor.y);
+            target = Vector::new(-target.x, -target.y);
         } else if expected.x == actual.y && expected.y == actual.x {
-            positions = positions
-                .iter()
-                .map(|(&l, &p)| (l, Vector::new(p.y, p.x)))
-                .collect();
+            anchor = Vector::new(anchor.y, anchor.x);
+            target = Vector::new(target.y, target.x);
         } else if expected.x == actual.y && expected.y == -actual.x {
-            positions = positions
-                .iter()
-                .map(|(&l, &p)| (l, Vector::new(p.y, -p.x)))
-                .collect();
+            anchor = Vector::new(anchor.y, -anchor.x);
+            target = Vector::new(target.y, -target.x);
         } else if expected.x == -actual.y && expected.y == actual.x {
-            positions = positions
-                .iter()
-                .map(|(&l, &p)| (l, Vector::new(-p.y, p.x)))
-                .collect();
+            anchor = Vector::new(-anchor.y, anchor.x);
+            target = Vector::new(-target.y, target.x);
         } else if expected.x == -actual.y && expected.y == -actual.x {
-            positions = positions
-                .iter()
-                .map(|(&l, &p)| (l, Vector::new(-p.y, -p.x)))
-                .collect();
+            anchor = Vector::new(-anchor.y, -anchor.x);
+            target = Vector::new(-target.y, -target.x);
         }
 
-        let offset = pos1 - *positions.get(&1).unwrap();
-        let target = *positions.get(&target)? + offset;
+        let offset = pos1 - anchor;
+        target += offset;
         Some(format!("{},{}", target.x, target.y))
     }
 }
