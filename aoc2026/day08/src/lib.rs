@@ -20,36 +20,32 @@ impl Solution<String, String> for Day {
     }
 
     fn part_a(&self) -> Option<String> {
-        let password = (self.start..(self.start + self.length))
-            .map(|i| self.letter_at(i))
-            .collect();
-        Some(password)
+        Some(self.solve(0))
     }
 
     fn part_b(&self) -> Option<String> {
-        let offset: usize = 100_000_000_000_000;
-        let password = ((self.start + offset)..(self.start + offset + self.length))
-            .map(|i| self.letter_at(i))
-            .collect();
-        Some(password)
+        Some(self.solve(100_000_000_000_000))
     }
 }
 
 impl Day {
+    fn solve(&self, offset: usize) -> String {
+        ((self.start + offset)..(self.start + offset + self.length))
+            .map(|i| self.letter_at(i - 1))
+            .collect()
+    }
+
     fn letter_at(&self, mut index: usize) -> char {
-        if index <= self.seed.len() {
-            return self.seed.chars().nth(index - 1).unwrap();
+        if index < self.seed.len() {
+            return self.seed.chars().nth(index).unwrap();
         }
 
         index -= self.seed.len();
-        let chunk = get_chunk(index);
-        let offset = ((chunk * (chunk + 1.0)) / 2.0).floor() as usize - index;
-        self.letter_at(chunk as usize + offset)
+        // https://en.wikipedia.org/wiki/Triangular_number#Triangular_roots_and_tests_for_triangular_numbers
+        let triangular_root = ((8 * index + 1).isqrt() - 1) / 2;
+        let triangular_num = triangular_root * (triangular_root + 1) / 2;
+        self.letter_at(2 * triangular_root - (index - triangular_num))
     }
-}
-
-fn get_chunk(value: usize) -> f64 {
-    ((2.0 * value as f64 + 0.25).sqrt() - 0.5).ceil()
 }
 
 utils::solution::test_solution!(aoc2026, day08);
