@@ -20,20 +20,36 @@ impl Solution<String, String> for Day {
     }
 
     fn part_a(&self) -> Option<String> {
-        let mut password = self.seed.clone();
-        let mut i = 0;
-        while password.len() < self.start + self.length {
-            let sub = &password[i..=(2 * i)].to_string();
-            password.extend(sub.chars().rev());
-            i += 1;
-        }
-        Some(password[(self.start - 1)..(self.start + self.length - 1)].to_string())
+        let password = (self.start..(self.start + self.length))
+            .map(|i| self.letter_at(i))
+            .collect();
+        Some(password)
     }
 
     fn part_b(&self) -> Option<String> {
         let offset: usize = 100_000_000_000_000;
-        None
+        let password = ((self.start + offset)..(self.start + offset + self.length))
+            .map(|i| self.letter_at(i))
+            .collect();
+        Some(password)
     }
+}
+
+impl Day {
+    fn letter_at(&self, mut index: usize) -> char {
+        if index <= self.seed.len() {
+            return self.seed.chars().nth(index - 1).unwrap();
+        }
+
+        index -= self.seed.len();
+        let chunk = get_chunk(index);
+        let offset = ((chunk * (chunk + 1.0)) / 2.0).floor() as usize - index;
+        self.letter_at(chunk as usize + offset)
+    }
+}
+
+fn get_chunk(value: usize) -> f64 {
+    ((2.0 * value as f64 + 0.25).sqrt() - 0.5).ceil()
 }
 
 utils::solution::test_solution!(aoc2026, day08);
