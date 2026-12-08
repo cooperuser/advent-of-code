@@ -1,15 +1,17 @@
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::{BTreeSet, HashMap, HashSet};
 
-use utils::{bucketable::Bucketable, prelude::*, vector::Vector};
+use utils::{gaussjordan::GaussJordan, prelude::*, vector::Vector};
 
 type Key = Rc<str>;
 
 pub struct Day {
     map: HashMap<Key, Location>,
+    keys: HashSet<Key>,
     knowns: HashMap<Key, Vector>,
     offsets: HashMap<Key, HashMap<Key, Vector>>,
     betweens: HashMap<Key, HashSet<(Key, Key)>>,
     distances: HashMap<Key, HashSet<(Key, Key)>>,
+    rows: Vec<(Key, Location)>,
 }
 
 #[derive(Debug, Clone)]
@@ -17,29 +19,35 @@ enum Location {
     At(Vector),
     Offset(Key, Vector),
     Between(Key, Key),
-    Distance(Key, Key),
+    // Distance(Key, Key),
 }
 
 impl Solution<String, String> for Day {
     fn meta() -> Meta<String, String> {
-        utils::solution::meta!("10185,13797".to_string(), "".to_string())
+        utils::solution::meta!("10185,13797".to_string(), "10185,13797".to_string())
     }
 
     fn new(raw: Vec<Rc<str>>) -> Self {
         let mut map: HashMap<Key, Location> = HashMap::new();
+        let mut keys: HashSet<Key> = HashSet::new();
         let mut knowns: HashMap<Key, Vector> = HashMap::new();
         let mut offsets: HashMap<Key, HashMap<Key, Vector>> = HashMap::new();
         let mut betweens: HashMap<Key, HashSet<(Key, Key)>> = HashMap::new();
         let mut distances: HashMap<Key, HashSet<(Key, Key)>> = HashMap::new();
+        let mut rows = Vec::new();
         for line in raw {
             let parts: Vec<_> = line.split_whitespace().collect();
             let location = match parts[2] {
                 "at" => {
                     let position = str_to_vec(parts[3]);
+                    keys.insert(parts[0].into());
                     knowns.insert(parts[0].into(), position);
                     Location::At(position)
                 }
                 "between" => {
+                    keys.insert(parts[0].into());
+                    keys.insert(parts[3].into());
+                    keys.insert(parts[5].into());
                     betweens
                         .entry(parts[0].into())
                         .or_default()
@@ -56,6 +64,8 @@ impl Solution<String, String> for Day {
                 }
                 offset => {
                     let offset = str_to_vec(offset);
+                    keys.insert(parts[0].into());
+                    keys.insert(parts[4].into());
                     offsets
                         .entry(parts[0].into())
                         .or_default()
@@ -67,10 +77,12 @@ impl Solution<String, String> for Day {
                     Location::Offset(parts[4].into(), offset)
                 }
             };
-            map.insert(parts[0].into(), location);
+            map.insert(parts[0].into(), location.clone());
+            rows.push((parts[0].into(), location));
         }
 
         let mut collisions: HashMap<(Key, Vector), Vec<Key>> = HashMap::new();
+        let mut equals: HashSet<BTreeSet<Key>> = HashSet::new();
         for offset in &offsets {
             for o in offset.1 {
                 collisions
@@ -79,11 +91,6 @@ impl Solution<String, String> for Day {
                     .push(offset.0.clone());
             }
         }
-        // for between in &betweens {
-        //     for b in between.1 {
-        //         b
-        //     }
-        // }
         for collision in collisions.iter().filter(|a| a.1.len() > 1).map(|a| a.1) {
             for (i, a) in collision.iter().enumerate() {
                 for b in collision.iter().skip(i + 1) {
@@ -95,16 +102,51 @@ impl Solution<String, String> for Day {
                         .entry(b.clone())
                         .or_default()
                         .insert(a.clone(), Vector::zero());
+                    equals.insert(BTreeSet::from([a.clone(), b.clone()]));
+                }
+            }
+        }
+        let mut b_collisions: HashMap<BTreeSet<Key>, HashSet<Key>> = HashMap::new();
+        for between in &betweens {
+            for b in between.1 {
+                b_collisions
+                    .entry(BTreeSet::from([b.0.clone(), b.1.clone()]))
+                    .or_default()
+                    .insert(between.0.clone());
+            }
+        }
+        for collision in b_collisions.iter().filter(|a| a.1.len() > 1).map(|a| a.1) {
+            for (i, a) in collision.iter().enumerate() {
+                for b in collision.iter().skip(i + 1) {
+                    offsets
+                        .entry(a.clone())
+                        .or_default()
+                        .insert(b.clone(), Vector::zero());
+                    offsets
+                        .entry(b.clone())
+                        .or_default()
+                        .insert(a.clone(), Vector::zero());
+                    equals.insert(BTreeSet::from([a.clone(), b.clone()]));
+                }
+            }
+        }
+
+        for equal in equals {
+            for (i, a) in equal.iter().enumerate() {
+                for b in equal.iter().skip(i + 1) {
+                    rows.push((a.clone(), Location::Offset(b.clone(), Vector::zero())));
                 }
             }
         }
 
         Self {
             map,
+            keys,
             knowns,
             offsets,
             betweens,
             distances,
+            rows,
         }
     }
 
@@ -115,21 +157,86 @@ impl Solution<String, String> for Day {
     }
 
     fn part_b(&self) -> Option<String> {
-        if self.map.len() < 10 {
-            return Some("".to_string());
+        let target = if self.map.len() < 10 { "SHOVEL" } else { "X" };
+        let mut keys: Vec<_> = self.keys.iter().cloned().collect();
+        keys.sort();
+
+        let indices: HashMap<_, _> = keys
+            .iter()
+            .enumerate()
+            .map(|(i, key)| (key.clone(), i))
+            .collect();
+
+        let column = keys.len();
+        let mut matrix_x = GaussJordan::new(self.rows.len(), column + 1);
+        let mut matrix_y = GaussJordan::new(self.rows.len(), column + 1);
+        for (row, (key, location)) in self.rows.iter().enumerate() {
+            let key = *indices.get(key).unwrap();
+            let row_x = &mut matrix_x.matrix[row];
+            let row_y = &mut matrix_y.matrix[row];
+            match location {
+                Location::At(position) => {
+                    row_x[key] = 1.0;
+                    row_y[key] = 1.0;
+                    row_x[column] = position.x as f64;
+                    row_y[column] = position.y as f64;
+                }
+                Location::Offset(from, offset) => {
+                    let from = *indices.get(from).unwrap();
+                    row_x[key] = 1.0;
+                    row_y[key] = 1.0;
+                    row_x[from] = -1.0;
+                    row_y[from] = -1.0;
+                    row_x[column] = offset.x as f64;
+                    row_y[column] = offset.y as f64;
+                }
+                Location::Between(a, b) => {
+                    let a = *indices.get(a).unwrap();
+                    let b = *indices.get(b).unwrap();
+                    row_x[key] = 2.0;
+                    row_y[key] = 2.0;
+                    row_x[a] = -1.0;
+                    row_y[a] = -1.0;
+                    row_x[b] = -1.0;
+                    row_y[b] = -1.0;
+                }
+            }
         }
 
-        let mut known: HashMap<Key, Vector> = HashMap::new();
-
-        println!("{:?}", self.knowns.get("X"));
-        println!("{:?}", self.offsets.get("X"));
-        println!("{:?}", self.betweens.get("X"));
-        println!("{:?}", self.distances.get("X"));
-
-        let position = self
-            .deep_locate("X".into(), &mut known, &mut HashSet::new(), 0)
-            .unwrap();
-        Some(format!("{},{}", position.x, position.y))
+        matrix_x.solve_reduce();
+        matrix_y.solve_reduce();
+        // matrix_x.pretty_print();
+        // matrix_y.pretty_print();
+        let index = *indices.get(target).unwrap();
+        let x = matrix_x
+            .matrix
+            .iter()
+            .enumerate()
+            .find(|(_, row)| {
+                row.iter()
+                    .enumerate()
+                    .filter(|&(i, _)| i != index && i != column)
+                    .all(|(_, &v)| v == 0.0)
+            })
+            .unwrap()
+            .0;
+        let y = matrix_y
+            .matrix
+            .iter()
+            .enumerate()
+            .find(|(_, row)| {
+                row.iter()
+                    .enumerate()
+                    .filter(|&(i, _)| i != index && i != column)
+                    .all(|(_, &v)| v == 0.0)
+            })
+            .unwrap()
+            .0;
+        let x_coeff = matrix_x.matrix[x][index];
+        let y_coeff = matrix_x.matrix[y][index];
+        let x = matrix_x.matrix[x][keys.len()];
+        let y = matrix_y.matrix[y][keys.len()];
+        Some(format!("{},{}", x / x_coeff, y / y_coeff))
     }
 }
 
@@ -158,89 +265,6 @@ impl Day {
             }
             _ => unreachable!(),
         }
-    }
-
-    fn deep_locate(
-        &self,
-        key: Key,
-        known: &mut HashMap<Key, Vector>,
-        // checked: &mut HashSet<Key>,
-        path: &mut HashSet<Key>,
-        depth: usize,
-    ) -> Option<Vector> {
-        if let Some(&position) = known.get(&key) {
-            return Some(position);
-        } else if path.contains(&key) {
-            return None;
-        }
-        path.insert(key.clone());
-        let indent = "| ".repeat(depth);
-
-        if let Some(&position) = self.knowns.get(&key) {
-            println!("{indent}found {key}");
-            known.insert(key, position);
-            return Some(position);
-        }
-        let mut possibilities: Vec<Location> = Vec::new();
-        if let Some(offsets) = self.offsets.get(&key) {
-            for (from, offset) in offsets {
-                possibilities.push(Location::Offset(from.clone(), *offset));
-            }
-        }
-        if let Some(betweens) = self.betweens.get(&key) {
-            for (a, b) in betweens {
-                possibilities.push(Location::Between(a.clone(), b.clone()));
-            }
-        }
-        if let Some(distances) = self.distances.get(&key) {
-            for (a, b) in distances {
-                possibilities.push(Location::Distance(a.clone(), b.clone()));
-            }
-        }
-
-        println!("{indent}{:?}", key);
-        println!("{:?}", path);
-        for p in possibilities {
-            match p {
-                Location::Offset(from, offset) => {
-                    println!("{indent}  offset {from:?} {offset:?}");
-                    let Some(from) = self.deep_locate(from, known, &mut path.clone(), depth + 1)
-                    else {
-                        continue;
-                    };
-                    known.insert(key, from + offset);
-                    // checked.clear();
-                    return Some(from + offset);
-                }
-                Location::Between(a, b) => {
-                    println!("{indent}  between {a:?} {b:?}");
-                    let Some(a) = self.deep_locate(a, known, &mut path.clone(), depth + 1) else {
-                        continue;
-                    };
-                    let Some(b) = self.deep_locate(b, known, &mut path.clone(), depth + 1) else {
-                        continue;
-                    };
-                    known.insert(key, (a + b) / 2);
-                    // checked.clear();
-                    return Some((a + b) / 2);
-                }
-                Location::Distance(a, b) => {
-                    println!("{indent}  distance {a:?} {b:?}");
-                    let Some(a) = self.deep_locate(a, known, &mut path.clone(), depth + 1) else {
-                        continue;
-                    };
-                    let Some(b) = self.deep_locate(b, known, &mut path.clone(), depth + 1) else {
-                        continue;
-                    };
-                    known.insert(key, b + (b - a));
-                    // checked.clear();
-                    return Some(b + (b - a));
-                }
-                _ => unreachable!(),
-            }
-        }
-
-        None
     }
 }
 
