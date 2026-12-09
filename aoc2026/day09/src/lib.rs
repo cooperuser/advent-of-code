@@ -65,8 +65,8 @@ impl Tile {
     }
 }
 
-impl Solution<i64, i64> for Day {
-    fn meta() -> Meta<i64, i64> {
+impl Solution<usize, usize> for Day {
+    fn meta() -> Meta<usize, usize> {
         utils::solution::meta!(1853455, 2663193)
     }
 
@@ -91,7 +91,30 @@ impl Solution<i64, i64> for Day {
         Self { board, size }
     }
 
-    fn part_a(&self) -> Option<i64> {
+    fn part_a(&self) -> Option<usize> {
+        Some(self.solve(false))
+    }
+
+    fn part_b(&self) -> Option<usize> {
+        None
+    }
+}
+
+impl Day {
+    fn is_border(&self, pos: Vector) -> Connections {
+        Connections {
+            north: pos.y == 0,
+            south: pos.y == self.size.y - 1,
+            east: pos.x == self.size.x - 1,
+            west: pos.x == 0,
+        }
+    }
+
+    fn contains(&self, pos: Vector) -> bool {
+        pos.contained_in(Vector::zero(), self.size)
+    }
+
+    fn solve(&self, full: bool) -> usize {
         let mut board = self.board.clone();
         let mut changed = true;
         while changed {
@@ -200,31 +223,10 @@ impl Solution<i64, i64> for Day {
 
         debug_print(&board);
 
-        Some(
-            board
-                .into_iter()
-                .map(|(pos, tile)| tile.print_time(pos) as i64)
-                .sum(),
-        )
-    }
-
-    fn part_b(&self) -> Option<i64> {
-        None
-    }
-}
-
-impl Day {
-    fn is_border(&self, pos: Vector) -> Connections {
-        Connections {
-            north: pos.y == 0,
-            south: pos.y == self.size.y - 1,
-            east: pos.x == self.size.x - 1,
-            west: pos.x == 0,
-        }
-    }
-
-    fn contains(&self, pos: Vector) -> bool {
-        pos.contained_in(Vector::zero(), self.size)
+        board
+            .into_iter()
+            .map(|(pos, tile)| tile.print_time(pos))
+            .sum()
     }
 }
 
