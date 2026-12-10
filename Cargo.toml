@@ -85,7 +85,7 @@ aoc2026_day06 = { path = "aoc2026/day06" }
 aoc2026_day07 = { path = "aoc2026/day07" }
 aoc2026_day08 = { path = "aoc2026/day08" }
 aoc2026_day09 = { path = "aoc2026/day09" }
-# aoc2026_day10 = { path = "aoc2026/day10" }
+aoc2026_day10 = { path = "aoc2026/day10" }
 # aoc2026_day11 = { path = "aoc2026/day11" }
 # aoc2026_day12 = { path = "aoc2026/day12" }
 
