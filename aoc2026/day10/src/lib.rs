@@ -18,23 +18,29 @@ struct Region {
     robots: Vec<Vector>,
     shelters: Vec<Vector>,
     distances: VectorMap<usize>,
+    indices: VectorMap<usize>,
+    min_bits: usize,
 }
 
 impl Region {
     fn new(map: VectorSet, robots: &[Vector], shelters: &[Vector]) -> Self {
         let mut distances = VectorMap::new(map.size());
-        let mut queue: VecDeque<(Vector, usize, Direction)> = VecDeque::from(
+        let mut indices = VectorMap::new(map.size());
+        let mut counts = vec![1; robots.len()];
+        let mut queue: VecDeque<(Vector, usize, Direction, usize)> = VecDeque::from(
             shelters
                 .iter()
-                .map(|&shelter| (shelter, 0, Direction::North))
+                .enumerate()
+                .map(|(i, &shelter)| (shelter, 0, Direction::North, i))
                 .collect::<Vec<_>>(),
         );
 
         for &shelter in shelters {
             distances.insert(shelter, 0);
+            indices.insert(shelter, 0);
         }
 
-        while let Some((pos, moves, going)) = queue.pop_front() {
+        while let Some((pos, moves, going, i)) = queue.pop_front() {
             for dir in DIRS {
                 if dir == going.flip() {
                     continue;
@@ -42,25 +48,33 @@ impl Region {
                 let pos = pos + dir;
                 if !distances.contains(pos) && map.contains(pos) {
                     distances.insert(pos, moves + 1);
-                    queue.push_back((pos, moves + 1, dir));
+                    queue.push_back((pos, moves + 1, dir, i));
+                    indices.insert(pos, counts[i]);
+                    counts[i] += 1;
                 }
             }
         }
 
+        let largest_maze: usize = *counts.iter().max().unwrap();
+        let min_bits = largest_maze.bit_width() as usize;
+        assert!(min_bits * robots.len() <= 64);
         Self {
             map,
             robots: robots.to_vec(),
             shelters: shelters.to_vec(),
             distances,
+            indices,
+            min_bits,
         }
     }
 
-    fn hash(seed: usize, robots: &[Vector]) -> Vec<u16> {
+    fn hash(&self, robots: &[Vector]) -> u64 {
         robots
             .iter()
-            .map(|&robot| robot.y as usize * seed + robot.x as usize)
-            .map(|hash| hash as u16)
-            .collect()
+            .map(|&robot| self.indices.get(robot).unwrap())
+            .enumerate()
+            .map(|(i, hash)| (hash << (i * self.min_bits)) as u64)
+            .sum()
     }
 
     fn priority(&self, robots: &[Vector]) -> usize {
@@ -74,11 +88,10 @@ impl Region {
     fn a_star(&self) -> usize {
         let mut heap: BinaryHeap<(Reverse<usize>, usize, Vec<Vector>)> =
             BinaryHeap::from([(Reverse(self.priority(&self.robots)), 0, self.robots.clone())]);
-        let seed = self.map.size().x as usize;
-        let mut seen: HashSet<Vec<u16>> = HashSet::new();
+        let mut seen: HashSet<u64> = HashSet::new();
 
         while let Some((_, moves, robots)) = heap.pop() {
-            if !seen.insert(Self::hash(seed, &robots)) {
+            if !seen.insert(self.hash(&robots)) {
                 continue;
             } else if robots == self.shelters {
                 return moves;
