@@ -71,7 +71,7 @@ impl Region {
             .unwrap()
     }
 
-    fn bfs(&self) -> usize {
+    fn a_star(&self) -> usize {
         let mut heap: BinaryHeap<(Reverse<usize>, usize, Vec<Vector>)> =
             BinaryHeap::from([(Reverse(self.priority(&self.robots)), 0, self.robots.clone())]);
         let seed = self.map.size().x as usize;
@@ -85,16 +85,21 @@ impl Region {
             }
 
             for dir in DIRS {
+                let mut moved = false;
                 let next: Vec<_> = robots
                     .iter()
                     .map(|&robot| {
                         if self.map.contains(robot + dir) {
+                            moved = true;
                             robot + dir
                         } else {
                             robot
                         }
                     })
                     .collect();
+                if !moved {
+                    continue;
+                }
                 let priority = self.priority(&next);
                 heap.push((Reverse(moves + priority), moves + 1, next));
             }
@@ -157,7 +162,7 @@ impl Solution<usize, usize> for Day {
     fn part_b(&self) -> Option<usize> {
         let mut total = 1;
         for region in &self.regions {
-            total *= region.bfs();
+            total *= region.a_star();
         }
         Some(total)
     }
