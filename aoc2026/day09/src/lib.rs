@@ -109,7 +109,15 @@ impl Solution<usize, usize> for Day {
     }
 
     fn part_b(&self) -> Option<usize> {
-        None
+        let filled = self.size.area() as usize;
+        let mut board = self.board.clone();
+        self.fill_corners(&mut board);
+        self.fill_simple(&mut board);
+        while board.len() != filled {
+            self.fill_complex(&mut board);
+            self.fill_simple(&mut board);
+        }
+        Some(self.get_print_time(&board))
     }
 }
 
@@ -263,6 +271,16 @@ impl Day {
         if debug {
             debug_print(board);
         }
+    }
+
+    fn fill_complex(&self, board: &mut VectorMap<Tile>) {
+        let mut unconnected = Vec::new();
+        for pos in self.size.iter() {
+            if self.still_open(board, pos) {
+                unconnected.push(pos);
+            }
+        }
+        debug_print_vec(&unconnected, self.size);
     }
 
     fn get_print_time(&self, board: &VectorMap<Tile>) -> usize {
