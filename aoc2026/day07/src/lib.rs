@@ -203,40 +203,12 @@ impl Solution<String, String> for Day {
             }
         }
 
-        matrix_x.solve_reduce();
-        matrix_y.solve_reduce();
-        // matrix_x.pretty_print();
-        // matrix_y.pretty_print();
         let index = *indices.get(target).unwrap();
-        let x = matrix_x
-            .matrix
-            .iter()
-            .enumerate()
-            .find(|(_, row)| {
-                row.iter()
-                    .enumerate()
-                    .filter(|&(i, _)| i != index && i != column)
-                    .all(|(_, &v)| v == 0.0)
-            })
-            .unwrap()
-            .0;
-        let y = matrix_y
-            .matrix
-            .iter()
-            .enumerate()
-            .find(|(_, row)| {
-                row.iter()
-                    .enumerate()
-                    .filter(|&(i, _)| i != index && i != column)
-                    .all(|(_, &v)| v == 0.0)
-            })
-            .unwrap()
-            .0;
-        let x_coeff = matrix_x.matrix[x][index];
-        let y_coeff = matrix_x.matrix[y][index];
-        let x = matrix_x.matrix[x][keys.len()];
-        let y = matrix_y.matrix[y][keys.len()];
-        Some(format!("{},{}", x / x_coeff, y / y_coeff))
+        let pivot_x = matrix_x.solve_reduce();
+        let pivot_y = matrix_y.solve_reduce();
+        let x = matrix_x.solved_value(&pivot_x, index).unwrap();
+        let y = matrix_y.solved_value(&pivot_y, index).unwrap();
+        Some(format!("{},{}", x.round(), y.round()))
     }
 }
 
