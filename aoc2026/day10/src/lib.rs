@@ -14,11 +14,17 @@ pub struct Day {
 }
 
 struct Region {
+    /// The grid of tiles the robots are able to move on
     map: VectorSet,
+    /// The placement of the robots
     robots: Vec<Vector>,
+    /// The placement of the shelters
     shelters: Vec<Vector>,
+    /// The minimum distance from each position to the shelter
     distances: VectorMap<usize>,
+    /// Unique index for each tile on each maze
     indices: VectorMap<usize>,
+    /// The minimum number of bits to identify a robot's position
     min_bits: usize,
 }
 
@@ -68,6 +74,7 @@ impl Region {
         }
     }
 
+    /// Get a hash for the robot state via bit-packing
     fn hash(&self, robots: &[Vector]) -> u64 {
         robots
             .iter()
@@ -77,6 +84,7 @@ impl Region {
             .sum()
     }
 
+    /// Get each robot's individual priority to be used in A*
     fn priority(&self, robots: &[Vector]) -> usize {
         robots
             .iter()
@@ -85,6 +93,15 @@ impl Region {
             .unwrap()
     }
 
+    /// Reuse the BFS that was already calculated in `new`.
+    fn bfs(&self) -> usize {
+        self.robots
+            .iter()
+            .map(|&robot| *self.distances.get(robot).unwrap())
+            .sum()
+    }
+
+    /// Run A* to broadcast over all the robots at the same time.
     fn a_star(&self) -> usize {
         let mut heap: BinaryHeap<(Reverse<usize>, usize, Vec<Vector>)> =
             BinaryHeap::from([(Reverse(self.priority(&self.robots)), 0, self.robots.clone())]);
@@ -160,24 +177,11 @@ impl Solution<usize, usize> for Day {
     }
 
     fn part_a(&self) -> Option<usize> {
-        let mut total = 1;
-        for region in &self.regions {
-            let moves: usize = region
-                .robots
-                .iter()
-                .map(|&robot| *region.distances.get(robot).unwrap())
-                .sum();
-            total *= moves;
-        }
-        Some(total)
+        Some(self.regions.iter().map(|region| region.bfs()).product())
     }
 
     fn part_b(&self) -> Option<usize> {
-        let mut total = 1;
-        for region in &self.regions {
-            total *= region.a_star();
-        }
-        Some(total)
+        Some(self.regions.iter().map(|region| region.a_star()).product())
     }
 }
 
