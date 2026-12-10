@@ -9,5 +9,6 @@ pub mod highest_lowest;
 pub mod prelude;
 pub mod ranges;
 pub mod solution;
+pub mod triangulation;
 pub mod vector;
 pub mod vector3;

@@ -71,6 +71,15 @@ impl Direction {
         };
         (start, step)
     }
+
+    pub const fn to_vec(&self) -> Vector {
+        match self {
+            Direction::North => Vector::new(0, -1),
+            Direction::South => Vector::new(0, 1),
+            Direction::East => Vector::new(1, 0),
+            Direction::West => Vector::new(-1, 0),
+        }
+    }
 }
 
 pub fn make_offset(min: i64, max: i64) -> Vec<Vector> {

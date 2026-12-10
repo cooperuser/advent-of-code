@@ -1,6 +1,6 @@
 use std::collections::{HashMap, HashSet, VecDeque};
 
-use utils::{prelude::*, vector::Vector};
+use utils::{prelude::*, triangulation::bounded_manhatten_triangulation, vector::Vector};
 
 pub struct Day {
     map: HashMap<usize, HashSet<usize>>,
@@ -118,9 +118,12 @@ impl Solution<usize, String> for Day {
         let b = Vector::new_usize(0, size);
 
         for light in [1, 2, 3, target] {
-            let nw = distances_nw[light];
-            let sw = distances_sw[light];
-            positions.insert(light, Self::bounded_manhatten_triangulation(a, b, nw, sw));
+            let nw = distances_nw[light] as i64;
+            let sw = distances_sw[light] as i64;
+            positions.insert(
+                light,
+                bounded_manhatten_triangulation(a, b, nw, sw, utils::direction::Direction::East),
+            );
         }
 
         let expected = pos2 - pos1;
@@ -173,12 +176,6 @@ impl Day {
                 2026,
             )
         }
-    }
-
-    fn bounded_manhatten_triangulation(a: Vector, b: Vector, nw: usize, sw: usize) -> Vector {
-        let nw = nw as i64;
-        let sw = sw as i64;
-        Vector::new(a.x + (nw + sw - (b.y - a.y)) / 2, (nw - sw + a.y + b.y) / 2)
     }
 }
 
