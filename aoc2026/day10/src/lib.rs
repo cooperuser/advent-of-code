@@ -144,10 +144,11 @@ impl Solution<usize, usize> for Day {
     fn part_a(&self) -> Option<usize> {
         let mut total = 1;
         for region in &self.regions {
-            let mut moves = 0;
-            for (&robot, &shelter) in region.robots.iter().zip(&region.shelters) {
-                moves += bfs(&region.map, robot, shelter);
-            }
+            let moves: usize = region
+                .robots
+                .iter()
+                .map(|&robot| *region.distances.get(robot).unwrap())
+                .sum();
             total *= moves;
         }
         Some(total)
@@ -160,27 +161,6 @@ impl Solution<usize, usize> for Day {
         }
         Some(total)
     }
-}
-
-fn bfs(map: &VectorSet, robot: Vector, shelter: Vector) -> usize {
-    let mut queue: VecDeque<(Vector, usize, Direction)> =
-        VecDeque::from([(robot, 0, Direction::South)]);
-    while let Some((pos, moves, going)) = queue.pop_front() {
-        if pos == shelter {
-            return moves;
-        }
-
-        for dir in DIRS {
-            if dir == going.flip() {
-                continue;
-            }
-            let pos = pos + dir;
-            if map.contains(pos) {
-                queue.push_back((pos, moves + 1, dir));
-            }
-        }
-    }
-    0
 }
 
 utils::solution::test_solution!(aoc2026, day10);
