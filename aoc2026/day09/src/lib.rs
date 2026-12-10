@@ -1,7 +1,8 @@
 use utils::{
-    direction::Direction,
+    countable::Countable,
+    direction::{DIRS, Direction},
     prelude::*,
-    vector::{Vector, VectorMap},
+    vector::{Vector, VectorMap, VectorSet},
 };
 
 pub struct Day {
@@ -48,6 +49,15 @@ impl Tile {
         base * (1 + pos.y as usize + pos.x as usize * 1000)
     }
 
+    fn get(&self, dir: Direction) -> bool {
+        match dir {
+            Direction::North => self.north(),
+            Direction::South => self.south(),
+            Direction::East => self.east(),
+            Direction::West => self.west(),
+        }
+    }
+
     fn north(&self) -> bool {
         matches!(self, Tile::Vertical | Tile::BottomLeft | Tile::BottomRight)
     }
@@ -92,7 +102,10 @@ impl Solution<usize, usize> for Day {
     }
 
     fn part_a(&self) -> Option<usize> {
-        Some(self.solve(false))
+        let mut board = self.board.clone();
+        self.fill_corners(&mut board);
+        self.fill_simple(&mut board);
+        Some(self.get_print_time(&board))
     }
 
     fn part_b(&self) -> Option<usize> {
@@ -101,42 +114,55 @@ impl Solution<usize, usize> for Day {
 }
 
 impl Day {
-    fn is_border(&self, pos: Vector) -> Connections {
-        Connections {
-            north: pos.y == 0,
-            south: pos.y == self.size.y - 1,
-            east: pos.x == self.size.x - 1,
-            west: pos.x == 0,
-        }
-    }
-
     fn contains(&self, pos: Vector) -> bool {
         pos.contained_in(Vector::zero(), self.size)
     }
 
-    fn solve(&self, full: bool) -> usize {
-        let mut board = self.board.clone();
-        let mut changed = true;
-        while changed {
-            changed = false;
-            for pos in self.size.iter() {
+    fn still_open(&self, board: &VectorMap<Tile>, pos: Vector) -> bool {
+        if board.get(pos).is_some() {
+            return false;
+        }
+
+        DIRS.iter()
+            .filter(|&&dir| {
+                let side = pos + dir;
+                board.get(side).is_none_or(|c| c.get(-dir))
+            })
+            .has_at_least(2)
+    }
+
+    fn fill_corners(&self, board: &mut VectorMap<Tile>) {
+        for (trace, pos) in [
+            (Tile::TopLeft, Vector::new(0, 0)),
+            (Tile::BottomLeft, Vector::new(0, self.size.y - 1)),
+            (Tile::TopRight, Vector::new(self.size.x - 1, 0)),
+            (Tile::BottomRight, self.size - Vector::new(1, 1)),
+        ] {
+            if board.get(pos).is_none() {
+                board.insert(pos, trace);
+            }
+        }
+    }
+
+    fn fill_simple(&self, board: &mut VectorMap<Tile>) {
+        let debug = false;
+
+        // Find starting solvable traces
+        let mut unconnected = Vec::new();
+        for pos in self.size.iter() {
+            if self.still_open(board, pos) {
+                unconnected.push(pos);
+            }
+        }
+
+        let mut changes: Vec<Vector> = Vec::new();
+        while !unconnected.is_empty() {
+            if debug {
+                debug_print_vec(&unconnected, self.size);
+            }
+            while let Some(pos) = unconnected.pop() {
                 if board.get(pos).is_some() {
                     continue;
-                }
-
-                let is_border = self.is_border(pos);
-                if is_border.north && is_border.west {
-                    board.insert(pos, Tile::TopLeft);
-                    changed = true;
-                } else if is_border.north && is_border.east {
-                    board.insert(pos, Tile::TopRight);
-                    changed = true;
-                } else if is_border.south && is_border.west {
-                    board.insert(pos, Tile::BottomLeft);
-                    changed = true;
-                } else if is_border.south && is_border.east {
-                    board.insert(pos, Tile::BottomRight);
-                    changed = true;
                 }
 
                 let north = pos + Direction::North;
@@ -172,7 +198,7 @@ impl Day {
                         _ => unreachable!(),
                     };
                     board.insert(pos, trace);
-                    changed = true;
+                    changes.push(pos);
                 } else if connections.count() == 1 && open.count() == 1 {
                     let trace = if connections.north {
                         match (open.south, open.east, open.west) {
@@ -204,7 +230,7 @@ impl Day {
                         }
                     };
                     board.insert(pos, trace);
-                    changed = true;
+                    changes.push(pos);
                 } else if connections.count() == 0 && open.count() == 2 {
                     let trace = match (open.north, open.south, open.east, open.west) {
                         (true, true, false, false) => Tile::Vertical,
@@ -216,13 +242,30 @@ impl Day {
                         _ => unreachable!(),
                     };
                     board.insert(pos, trace);
-                    changed = true;
+                    changes.push(pos);
                 }
+            }
+
+            while let Some(remove) = changes.pop() {
+                for dir in DIRS {
+                    let side = remove + dir;
+                    if self.still_open(board, side) {
+                        unconnected.push(side);
+                    }
+                }
+            }
+
+            if debug {
+                debug_print(board);
             }
         }
 
-        debug_print(&board);
+        if debug {
+            debug_print(board);
+        }
+    }
 
+    fn get_print_time(&self, board: &VectorMap<Tile>) -> usize {
         board
             .into_iter()
             .map(|(pos, tile)| tile.print_time(pos))
@@ -235,22 +278,30 @@ fn debug_print(board: &VectorMap<Tile>) {
         for x in 0..board.size().x {
             if let Some(tile) = board.get(Vector::new(x, y)) {
                 let c = match tile {
-                    Tile::Obstruction => '#',
-                    Tile::Horizontal => '-',
-                    Tile::Vertical => '|',
-                    Tile::TopLeft => 'F',
-                    Tile::TopRight => '7',
-                    Tile::BottomLeft => 'L',
-                    Tile::BottomRight => 'J',
+                    Tile::Obstruction => ' ',
+                    Tile::Horizontal => '─',
+                    Tile::Vertical => '│',
+                    Tile::TopLeft => '┌',
+                    Tile::TopRight => '┐',
+                    Tile::BottomLeft => '└',
+                    Tile::BottomRight => '┘',
                 };
                 print!("{c}");
             } else {
-                print!(".");
+                print!("·");
             }
         }
         println!();
     }
     println!();
+}
+
+fn debug_print_vec(points: &[Vector], size: Vector) {
+    let mut set = VectorSet::new(size);
+    for &pos in points {
+        set.insert(pos);
+    }
+    println!("{}\n{}", points.len(), set);
 }
 
 utils::solution::test_solution!(aoc2026, day09);
