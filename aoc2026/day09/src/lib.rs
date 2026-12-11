@@ -1,6 +1,7 @@
 use utils::{
     countable::Countable,
     direction::{DIRS, Direction},
+    disjointset::{self, DisjointSet},
     prelude::*,
     vector::{Vector, VectorMap, VectorSet},
 };
@@ -113,10 +114,13 @@ impl Solution<usize, usize> for Day {
         let mut board = self.board.clone();
         self.fill_corners(&mut board);
         self.fill_simple(&mut board);
-        while board.len() != filled {
-            self.fill_complex(&mut board);
-            self.fill_simple(&mut board);
-        }
+        let (mut set, indices) = self.build_disjoint_set(&board);
+        print!("{:?}", set.sizes());
+
+        // while board.len() != filled {
+        //     self.fill_complex(&mut board, &mut set);
+        //     self.fill_simple(&mut board);
+        // }
         Some(self.get_print_time(&board))
     }
 }
@@ -273,7 +277,7 @@ impl Day {
         }
     }
 
-    fn fill_complex(&self, board: &mut VectorMap<Tile>) {
+    fn fill_complex(&self, board: &mut VectorMap<Tile>, set: &mut DisjointSet) {
         let mut unconnected = Vec::new();
         for pos in self.size.iter() {
             if self.still_open(board, pos) {
@@ -281,6 +285,46 @@ impl Day {
             }
         }
         debug_print_vec(&unconnected, self.size);
+    }
+
+    fn build_disjoint_set(&self, board: &VectorMap<Tile>) -> (DisjointSet, VectorMap<usize>) {
+        let mut indices: VectorMap<usize> = VectorMap::new(self.size);
+        for (index, pos) in board
+            .size()
+            .iter()
+            .filter(|&pos| {
+                board
+                    .get(pos)
+                    .is_none_or(|trace| !matches!(trace, Tile::Obstruction))
+            })
+            .enumerate()
+        {
+            indices.insert(pos, index);
+        }
+        let mut set = DisjointSet::new(indices.len());
+
+        for (pos, &a) in indices.into_iter() {
+            let Some(trace) = board.get(pos) else {
+                continue;
+            };
+            let dirs = match trace {
+                Tile::Horizontal => [Direction::East, Direction::West],
+                Tile::Vertical => [Direction::North, Direction::South],
+                Tile::TopLeft => [Direction::South, Direction::East],
+                Tile::TopRight => [Direction::South, Direction::West],
+                Tile::BottomLeft => [Direction::North, Direction::East],
+                Tile::BottomRight => [Direction::North, Direction::West],
+                _ => unreachable!(),
+            };
+            for dir in dirs {
+                if board.get(pos + dir).is_none() {
+                    continue;
+                }
+                set.union(a, *indices.get(pos + dir).unwrap());
+            }
+        }
+
+        (set, indices)
     }
 
     fn get_print_time(&self, board: &VectorMap<Tile>) -> usize {
