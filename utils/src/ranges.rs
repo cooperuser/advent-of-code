@@ -1,6 +1,6 @@
 use std::ops::Range;
 
-/// Takes a vector of ranges and merged any overlapping ranges.
+/// Takes a vector of ranges and merges any overlapping ranges.
 #[allow(clippy::ptr_arg)]
 pub fn merge<T>(ranges: &Vec<Range<T>>) -> Vec<Range<T>>
 where
